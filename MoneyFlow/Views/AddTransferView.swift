@@ -21,13 +21,13 @@ struct AddTransferView: View {
     @State private var alertTitle = ""
     @State private var alertMessage = ""
     
-    private var bgColor: Color {
+    private var secondaryBackgroundColor: Color {
         colorScheme == .dark ? Color(.systemGray6) : Color(.systemGray6).opacity(0.5)
     }
     
     var body: some View {
         ZStack {
-            Color(.secondarySystemGroupedBackground)
+            Color(.black)
                 .ignoresSafeArea()
             
             VStack(spacing: 24) {
@@ -40,8 +40,7 @@ struct AddTransferView: View {
                     Button("Cancel") {
                         dismiss()
                     }
-                    .foregroundColor(.primary)
-                    .fontWeight(.bold)
+                    .foregroundColor(.blue)
                 }
                 .padding()
                 
@@ -62,7 +61,7 @@ struct AddTransferView: View {
                                     .keyboardType(.decimalPad)
                             }
                             .padding()
-                            .background(bgColor)
+                            .background(secondaryBackgroundColor)
                             .cornerRadius(12)
                         }
                         .padding(.horizontal)
@@ -99,7 +98,7 @@ struct AddTransferView: View {
                                             .foregroundColor(.secondary)
                                     }
                                     .padding()
-                                    .background(bgColor)
+                                    .background(secondaryBackgroundColor)
                                     .cornerRadius(12)
                                 }
                             }
@@ -134,7 +133,7 @@ struct AddTransferView: View {
                                             .foregroundColor(.secondary)
                                     }
                                     .padding()
-                                    .background(bgColor)
+                                    .background(secondaryBackgroundColor)
                                     .cornerRadius(12)
                                 }
                             }
@@ -151,7 +150,7 @@ struct AddTransferView: View {
                                 DatePicker("", selection: $date, displayedComponents: .date)
                                     .datePickerStyle(.compact)
                                     .padding()
-                                    .background(bgColor)
+                                    .background(secondaryBackgroundColor)
                                     .cornerRadius(12)
                             }
                             
@@ -162,7 +161,7 @@ struct AddTransferView: View {
                                 
                                 TextField("Add note", text: $note)
                                     .padding()
-                                    .background(bgColor)
+                                    .background(secondaryBackgroundColor)
                                     .cornerRadius(12)
                             }
                         }
