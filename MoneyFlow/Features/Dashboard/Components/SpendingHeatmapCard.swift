@@ -63,11 +63,16 @@ struct SpendingHeatmapCard: View {
                     grid
                 }
 
-                HStack {
-                    Label("\(noSpendStreak)-day no-spend streak", systemImage: "leaf.fill")
+                HStack(spacing: 0) {
+                    Image(systemName: "leaf.fill")
+                        .font(.system(size: 13))
+                        .foregroundStyle(AppPalette.ink)
+                    Spacer().frame(width: 5)
+                    Text("\(noSpendStreak)-day no-spend streak")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(AppPalette.ink)
-                    Spacer()
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 3) {
                         Text("Less")
                         ForEach(0..<5) { level in

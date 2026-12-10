@@ -5,7 +5,6 @@
 
 import SwiftUI
 
-/// The Accounts tab: balance breakdown, quick actions and the account cards.
 /// The Accounts tab: net worth with a small donut, the actions bar, then every account grouped by
 /// type. Each account's share bar uses the grey of its donut slice. Matches the Android app.
 struct AccountsView: View {
@@ -41,7 +40,8 @@ struct AccountsView: View {
                         )
 
                         Text("Your accounts")
-                            .font(.system(.title3, design: .rounded, weight: .bold))
+                            .font(.system(.title3, weight: .bold))
+                            .foregroundStyle(AppPalette.ink)
                             .padding(.top, 4)
                             .padding(.leading, 4)
 

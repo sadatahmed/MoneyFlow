@@ -41,7 +41,7 @@ struct CategoriesView: View {
             } header: {
                 Text("Your categories")
             } footer: {
-                Text("Tap a category to change its icon. Deleting a category keeps it on past transactions.")
+                Text("Deleting a category keeps it on past transactions.")
             }
 
             Section("Spending") {
@@ -66,8 +66,8 @@ struct CategoriesView: View {
         Button {
             editing = EditingCategory(name: name)
         } label: {
-            HStack(spacing: 12) {
-                IconBadge(systemName: CategoryStyle.icon(for: name), size: 40)
+            HStack(spacing: 14) {
+                IconBadge(systemName: CategoryStyle.icon(for: name), size: 40, largeGlyph: true)
                 Text(name)
                     .foregroundStyle(.primary)
                 Spacer()

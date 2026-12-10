@@ -5,8 +5,8 @@
 
 import SwiftUI
 
+/// Date and a time-of-day greeting with the user's first name.
 struct DashboardHeader: View {
-    var onAdd: () -> Void
     @AppStorage(AppStorageKeys.userName) private var userName = ""
 
     private var greeting: String {
@@ -18,35 +18,29 @@ struct DashboardHeader: View {
         }
     }
 
+    /// The first word of the saved name, split on any whitespace.
+    private var firstName: String {
+        userName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .split(whereSeparator: \.isWhitespace)
+            .first
+            .map(String.init) ?? ""
+    }
+
     var body: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .textCase(.uppercase)
-                Text(userName.isEmpty ? greeting : "\(greeting), \(userName.split(separator: " ").first ?? "")")
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
-            }
-
-            Spacer()
-
-            Button(action: onAdd) {
-                Image(systemName: "plus")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 46, height: 46)
-                    .background(
-                        Circle().fill(
-                            LinearGradient(colors: AppPalette.heroColors, startPoint: .topLeading, endPoint: .bottomTrailing)
-                        )
-                    )
-                    .shadow(color: AppPalette.heroShadow, radius: 10, y: 5)
-            }
-            .accessibilityLabel("Add transaction")
+        VStack(alignment: .leading, spacing: 4) {
+            Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+                .lineLimit(1)
+            Text(firstName.isEmpty ? greeting : "\(greeting), \(firstName)")
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .font(.system(.largeTitle, weight: .bold))
+                .foregroundStyle(AppPalette.ink)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)
     }
 }

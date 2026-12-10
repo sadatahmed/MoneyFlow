@@ -15,7 +15,8 @@ struct AddBudgetView: View {
         _viewModel = StateObject(wrappedValue: AddBudgetViewModel(budget: budget))
     }
 
-    private let columns = [GridItem(.adaptive(minimum: 78), spacing: 10)]
+    /// Four columns, like the Android form.
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
 
     var body: some View {
         NavigationStack {
@@ -86,11 +87,7 @@ struct AddBudgetView: View {
 
     private var categoryPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Category")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
-                .padding(.leading, 4)
+            FormSectionTitle("Category")
 
             if viewModel.availableCategories.isEmpty {
                 Text("Every category already has a budget.")

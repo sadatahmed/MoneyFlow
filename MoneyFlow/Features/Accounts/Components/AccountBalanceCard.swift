@@ -25,7 +25,7 @@ struct NetWorthCard: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         Text(netWorth.formattedCurrency)
-                            .font(.system(size: 26, weight: .bold, design: .rounded))
+                            .font(.system(size: 26, weight: .bold))
                             .monospacedDigit()
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)

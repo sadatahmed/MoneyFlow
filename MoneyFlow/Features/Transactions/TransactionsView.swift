@@ -61,7 +61,7 @@ struct TransactionsView: View {
                         onForward: { withAnimation(.snappy) { viewModel.nextMonth() } }
                     )
                     MonthSummaryCard(totals: viewModel.visibleTotals)
-                    InlineSearchField(text: $viewModel.searchText, prompt: "Search notes, categories, accounts")
+                    InlineSearchField(text: $viewModel.searchText, prompt: "Search notes, categories, accounts", prominentIcon: true)
                     filterChips
                 }
                 .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
@@ -71,7 +71,7 @@ struct TransactionsView: View {
             if viewModel.groupedTransactions.isEmpty {
                 Section {
                     PlaceholderView(
-                        icon: viewModel.isSearching ? "magnifyingglass" : "line.3.horizontal.decrease.circle",
+                        icon: viewModel.searchText.isEmpty ? "line.3.horizontal.decrease.circle" : "magnifyingglass",
                         message: viewModel.emptyMessage
                     )
                     .listRowBackground(Color.clear)

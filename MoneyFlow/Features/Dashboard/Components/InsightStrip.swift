@@ -31,11 +31,14 @@ struct InsightPill: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(insight.value)
-                    .font(.system(.title3, design: .rounded, weight: .bold))
+                    .font(.system(.title3, weight: .bold).monospacedDigit())
+                    .foregroundStyle(AppPalette.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text(insight.title)
                     .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppPalette.ink)
+                    .lineLimit(1)
                 Text(insight.detail)
                     .font(.caption2)
                     .foregroundStyle(.secondary)

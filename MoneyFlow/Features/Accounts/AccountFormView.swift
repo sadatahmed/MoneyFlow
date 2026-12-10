@@ -15,23 +15,20 @@ struct AccountFormView: View {
         _viewModel = StateObject(wrappedValue: AccountFormViewModel(account: account))
     }
 
-    private let columns = [GridItem(.adaptive(minimum: 96), spacing: 10)]
-
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Type")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .textCase(.uppercase)
-                            .padding(.leading, 4)
-                        LazyVGrid(columns: columns, spacing: 10) {
-                            ForEach(AccountType.allCases) { type in
-                                ChoiceTile(title: type.title, icon: type.icon, isSelected: viewModel.type == type) {
-                                    viewModel.type = type
-                                }
+                        FormSectionTitle("Type")
+                        ForEach(AccountType.allCases) { type in
+                            OptionRow(
+                                icon: type.icon,
+                                title: type.title,
+                                subtitle: type.summary,
+                                isSelected: viewModel.type == type
+                            ) {
+                                viewModel.type = type
                             }
                         }
                     }
@@ -40,7 +37,8 @@ struct AccountFormView: View {
                         FormRow(icon: "textformat", title: "Name") {
                             TextField(viewModel.namePlaceholder, text: $viewModel.name)
                                 .multilineTextAlignment(.trailing)
-                                .textInputAutocapitalization(.words)
+                                .textInputAutocapitalization(.never)
+                                .frame(maxWidth: 190)
                         }
                         FormDivider()
                         FormRow(icon: "star.fill", title: "Default account") {
@@ -50,10 +48,9 @@ struct AccountFormView: View {
                     }
 
                     VStack(spacing: 8) {
-                        Text(viewModel.balanceLabel)
+                        Text(viewModel.balanceLabel.uppercased())
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
-                            .textCase(.uppercase)
                         AmountField(text: $viewModel.balance)
                         if let footer = viewModel.balanceFooter {
                             Text(footer)
@@ -62,6 +59,7 @@ struct AccountFormView: View {
                                 .multilineTextAlignment(.center)
                         }
                     }
+                    .frame(maxWidth: .infinity)
                     .padding(16)
                     .background(Color.secondarySystemGroupedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
 

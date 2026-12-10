@@ -62,10 +62,7 @@ extension DayHeader {
     /// "Today · Wed 9 Dec", "Yesterday · Tue 8 Dec", "Mon 1 Dec", or with the year when it isn't this year.
     static func title(for date: Date, calendar: Calendar = .current) -> String {
         let sameYear = calendar.isDate(date, equalTo: Date(), toGranularity: .year)
-        let style = sameYear
-            ? Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated)
-            : Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated).year()
-        let day = date.formatted(style)
+        let day = date.appFormatted(sameYear ? "EEE d MMM" : "EEE d MMM yyyy")
         if calendar.isDateInToday(date) { return "Today · \(day)" }
         if calendar.isDateInYesterday(date) { return "Yesterday · \(day)" }
         return day
@@ -86,6 +83,7 @@ struct MonthSwitcher: View {
             arrow("chevron.left", label: "Previous month", enabled: canGoBack && !isSearching, action: onBack)
             Text(isSearching ? "All months" : title)
                 .font(.callout.weight(.semibold))
+                .foregroundStyle(AppPalette.ink)
                 .frame(maxWidth: .infinity)
                 .contentTransition(.opacity)
             arrow("chevron.right", label: "Next month", enabled: canGoForward && !isSearching, action: onForward)
@@ -148,7 +146,7 @@ struct MonthSummaryCard: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(.system(.subheadline, design: .rounded, weight: .bold))
+                .font(.system(.subheadline, weight: .bold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -158,15 +156,17 @@ struct MonthSummaryCard: View {
 }
 
 /// Search box that sits in the page (rather than the navigation bar), like the Android app.
+/// `prominentIcon` draws a larger, darker magnifier for screens built around search.
 struct InlineSearchField: View {
     @Binding var text: String
     let prompt: String
+    var prominentIcon = false
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(AppPalette.ink)
+                .font(.system(size: prominentIcon ? 20 : 17, weight: .medium))
+                .foregroundStyle(prominentIcon ? AppPalette.ink : .secondary)
             TextField(prompt, text: $text)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
@@ -174,16 +174,17 @@ struct InlineSearchField: View {
                 Button {
                     text = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.tertiary)
+                    Image(systemName: "xmark")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
+                .accessibilityLabel("Clear")
             }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
-        .background(AppPalette.muted, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Capsule().fill(AppPalette.muted))
     }
 }
 
@@ -195,14 +196,16 @@ struct TransactionsListView: View {
 
     var body: some View {
         List {
+            if transactions.isEmpty {
+                Section {
+                    PlaceholderView(icon: "tray", message: "Transactions you add appear here.")
+                        .listRowBackground(Color.clear)
+                }
+            }
             TransactionDaySections(groups: transactions) { selected = $0 }
         }
         .listStyle(.insetGrouped)
-        .overlay {
-            if transactions.isEmpty {
-                ContentUnavailableView("No Transactions", systemImage: "tray", description: Text("Transactions you add appear here."))
-            }
-        }
+        .toolbar(.hidden, for: .tabBar)
         .sheet(item: $selected) { TransactionDetailSheet(transaction: $0) }
     }
 }

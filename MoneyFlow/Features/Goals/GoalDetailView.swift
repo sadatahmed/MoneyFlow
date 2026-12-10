@@ -68,8 +68,12 @@ struct GoalDetailView: View {
             Text(viewModel.entryDeleteMessage)
         }
         .alert($viewModel.alert)
-        .onChange(of: viewModel.isDeleted) { _, deleted in
-            if deleted { dismiss() }
+        // Deleted here, or on another phone (sync): nothing left to show, so go back.
+        .onChange(of: viewModel.isDeleted || viewModel.isGone) { _, gone in
+            if gone { dismiss() }
+        }
+        .onAppear {
+            if viewModel.progress == nil { dismiss() }
         }
     }
 
@@ -108,10 +112,10 @@ struct GoalDetailView: View {
 
     private func header(_ progress: GoalProgress) -> some View {
         VStack(spacing: 6) {
-            IconBadge(systemName: GoalIcons.symbol(for: progress.goal.iconKey), size: 64, filled: true)
+            IconBadge(systemName: GoalIcons.symbol(for: progress.goal.iconKey), size: 64, filled: true, largeGlyph: true)
                 .padding(.bottom, 2)
             Text(progress.name)
-                .font(.system(.title2, design: .rounded, weight: .bold))
+                .font(.system(.title2, weight: .bold))
                 .multilineTextAlignment(.center)
             Text("Target \(progress.target.formattedCurrency) by \(progress.targetLabel)")
                 .font(.subheadline)
@@ -134,7 +138,7 @@ struct GoalDetailView: View {
                     .monospacedDigit()
             }
             Text(progress.saved.formattedCurrency)
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .font(.system(.largeTitle, weight: .bold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -153,15 +157,15 @@ struct GoalDetailView: View {
     private func planCard(_ progress: GoalProgress) -> some View {
         FormCard("Your plan") {
             if progress.isReached {
-                FormRow(icon: "checkmark.circle", title: "Goal reached") {
+                FormRow(icon: "checkmark.circle.fill", title: "Goal reached") {
                     Text(progress.saved.formattedCurrency)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
             } else if progress.isOverdue {
-                FormRow(icon: "exclamationmark.circle", title: "Target month passed") { planValue(progress.targetLabel) }
+                FormRow(icon: "exclamationmark.circle.fill", title: "Target month passed") { planValue(progress.targetLabel) }
                 FormDivider()
-                FormRow(icon: "banknote", title: "Still to save") { planValue(progress.remaining.formattedCurrency) }
+                FormRow(icon: "banknote.fill", title: "Still to save") { planValue(progress.remaining.formattedCurrency) }
             } else {
                 FormRow(icon: "calendar.badge.clock", title: "Months left") {
                     planValue(progress.monthsLeft <= 0 ? "This month" : "\(progress.monthsLeft)")
@@ -170,7 +174,7 @@ struct GoalDetailView: View {
                 FormRow(icon: "calendar", title: "Save each month") { planValue(progress.perMonth.formattedCurrency) }
                 if let perYear = progress.perYear {
                     FormDivider()
-                    FormRow(icon: "calendar.circle", title: "Save each year") { planValue(perYear.formattedCurrency) }
+                    FormRow(icon: "calendar", title: "Save each year") { planValue(perYear.formattedCurrency) }
                 }
             }
         }
@@ -187,7 +191,7 @@ struct GoalDetailView: View {
         let lines = viewModel.history
         return FormCard("History", footer: lines.isEmpty ? nil : "Long-press an entry to remove it.") {
             if lines.isEmpty {
-                PlaceholderView(icon: "dollarsign.circle", message: "Money you add or take out shows here.")
+                PlaceholderView(icon: GoalIcons.defaultSymbol, message: "Money you add or take out shows here.")
             }
             ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
                 if index > 0 { FormDivider() }
@@ -210,12 +214,12 @@ struct GoalDetailView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .contentShape(Rectangle())
-                .contextMenu {
-                    Button(role: .destructive) {
-                        viewModel.entryToDelete = line.entry
-                    } label: {
-                        Label("Remove Entry", systemImage: "trash")
-                    }
+                .onLongPressGesture {
+                    viewModel.entryToDelete = line.entry
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAction(named: "Remove Entry") {
+                    viewModel.entryToDelete = line.entry
                 }
             }
         }

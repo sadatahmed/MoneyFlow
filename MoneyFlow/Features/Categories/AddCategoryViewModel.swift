@@ -34,8 +34,7 @@ final class AddCategoryViewModel: ObservableObject {
 
     var isEditing: Bool { editingName != nil }
     var isBuiltIn: Bool { CategoryRepository.isBuiltIn(editingName ?? "") }
-    var title: String { isEditing ? "Category Icon" : "New Category" }
-    var saveTitle: String { isEditing ? "Save Icon" : "Create Category" }
+    var title: String { isEditing ? "Edit Category" : "New Category" }
     var displayName: String { editingName ?? (trimmedName.isEmpty ? "New category" : trimmedName) }
 
     var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }

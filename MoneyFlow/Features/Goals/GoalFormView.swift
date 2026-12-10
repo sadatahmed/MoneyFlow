@@ -21,7 +21,7 @@ struct GoalFormView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     VStack(spacing: 4) {
-                        IconBadge(systemName: GoalIcons.symbol(for: viewModel.iconKey), size: 64, filled: true)
+                        IconBadge(systemName: GoalIcons.symbol(for: viewModel.iconKey), size: 64, filled: true, largeGlyph: true)
                             .padding(.bottom, 8)
                         Text("Target amount")
                             .font(.caption.weight(.semibold))
@@ -34,14 +34,16 @@ struct GoalFormView: View {
                         FormRow(icon: "textformat", title: "Name") {
                             TextField("Japan trip", text: $viewModel.name)
                                 .multilineTextAlignment(.trailing)
-                                .textInputAutocapitalization(.words)
+                                .textInputAutocapitalization(.never)
+                                .frame(width: 180)
                         }
                         if !viewModel.isEditing {
                             FormDivider()
-                            FormRow(icon: "banknote", title: "Already saved") {
+                            FormRow(icon: "banknote.fill", title: "Already saved") {
                                 TextField("0", text: $viewModel.alreadySaved)
                                     .keyboardType(.decimalPad)
                                     .multilineTextAlignment(.trailing)
+                                    .frame(width: 140)
                                     .onChange(of: viewModel.alreadySaved) { _, newValue in
                                         let cleaned = AmountInput.sanitized(newValue)
                                         if cleaned != newValue { viewModel.alreadySaved = cleaned }
@@ -51,11 +53,7 @@ struct GoalFormView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Icon")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .textCase(.uppercase)
-                            .padding(.leading, 4)
+                        FormSectionTitle("Icon")
                         LazyVGrid(columns: iconColumns, spacing: 8) {
                             ForEach(GoalIcons.options) { option in
                                 iconCell(option)
@@ -147,7 +145,7 @@ struct GoalFormView: View {
                 .foregroundStyle(.white.opacity(0.75))
             Spacer()
             Text(amount.formattedCurrency)
-                .font(.system(.title3, design: .rounded, weight: .bold))
+                .font(.system(.title3, weight: .bold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -164,7 +162,7 @@ struct GoalFormView: View {
                 .aspectRatio(1, contentMode: .fit)
                 .overlay {
                     Image(systemName: option.symbol)
-                        .font(.system(size: 18))
+                        .font(.system(size: 22))
                         .foregroundStyle(isSelected ? AppPalette.inverseInk : AppPalette.ink)
                 }
         }
@@ -176,7 +174,7 @@ struct GoalFormView: View {
     private func stepButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(AppPalette.ink)
                 .frame(width: 36, height: 36)
                 .background(Circle().fill(AppPalette.muted))

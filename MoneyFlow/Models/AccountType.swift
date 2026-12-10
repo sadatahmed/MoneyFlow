@@ -30,6 +30,17 @@ enum AccountType: String, CaseIterable, Identifiable {
         }
     }
 
+    /// One line explaining the type, so people pick the right one.
+    var summary: String {
+        switch self {
+        case .checking: return "Everyday bank account for spending and salary"
+        case .savings: return "Money you're setting aside"
+        case .credit: return "A card where the balance is what you owe"
+        case .cash: return "Cash in your wallet or at home"
+        case .investment: return "DPS, savings certificates, stocks or funds"
+        }
+    }
+
     /// Credit accounts track money owed, so their balance can (and usually does) go below zero.
     var allowsNegativeBalance: Bool { self == .credit }
 }

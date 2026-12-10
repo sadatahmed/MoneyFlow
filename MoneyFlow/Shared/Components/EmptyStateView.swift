@@ -26,7 +26,7 @@ struct EmptyStateView: View {
 
             VStack(spacing: 8) {
                 Text(title)
-                    .font(.system(.title3, design: .rounded, weight: .bold))
+                    .font(.system(.title3, weight: .bold))
                 Text(message)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

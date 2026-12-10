@@ -26,7 +26,8 @@ struct CategoryTreemapCard: View {
                 SectionHeader("Where it went", subtitle: "Spending by category · \(scope)") {
                     if total > 0 {
                         Text(total.formattedCurrency)
-                            .font(.system(.subheadline, design: .rounded, weight: .bold))
+                            .font(.system(.subheadline, weight: .bold).monospacedDigit())
+                            .foregroundStyle(AppPalette.ink)
                     }
                 }
 
@@ -112,7 +113,7 @@ struct TreemapTile: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let iconSize {
                     Image(systemName: CategoryStyle.icon(for: slice.name))
-                        .font(.system(size: iconSize * 0.5))
+                        .font(.system(size: iconSize * 0.55))
                         .frame(width: iconSize, height: iconSize)
                         .background(textColor.opacity(0.18), in: Circle())
                 }
@@ -121,7 +122,7 @@ struct TreemapTile: View {
                     .font(.footnote.weight(.semibold))
                     .lineLimit(1)
                 Text(slice.amount.formattedCurrency)
-                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .font(.system(.headline, weight: .bold).monospacedDigit())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text(percent)
@@ -132,9 +133,10 @@ struct TreemapTile: View {
         } else if size.width >= 40 && size.height >= 40 {
             VStack(alignment: .leading, spacing: 2) {
                 Image(systemName: CategoryStyle.icon(for: slice.name))
-                    .font(.system(size: 16))
+                    .font(.system(size: 18))
                 Text(percent)
                     .font(.caption2.weight(.bold))
+                    .lineLimit(1)
             }
         }
     }

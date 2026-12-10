@@ -18,7 +18,7 @@ struct AddTransactionView: View {
         _viewModel = StateObject(wrappedValue: AddTransactionViewModel(transaction: transaction, account: account, type: type))
     }
 
-    private let categoryColumns = [GridItem(.adaptive(minimum: 78), spacing: 10)]
+    private let categoryColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
 
     var body: some View {
         NavigationStack {
@@ -40,6 +40,8 @@ struct AddTransactionView: View {
                     }
 
                     categorySection
+
+                    accountSection
 
                     detailsSection
 
@@ -68,11 +70,7 @@ struct AddTransactionView: View {
 
     private var categorySection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Category")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
-                .padding(.leading, 4)
+            FormSectionTitle("Category")
 
             LazyVGrid(columns: categoryColumns, spacing: 10) {
                 ForEach(viewModel.categoryOptions, id: \.self) { name in
@@ -91,37 +89,46 @@ struct AddTransactionView: View {
         }
     }
 
+    private var accountSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            FormSectionTitle("Account")
+            if viewModel.hasAccounts {
+                ForEach(viewModel.accounts) { account in
+                    OptionRow(
+                        icon: account.accountType.icon,
+                        title: account.wrappedName,
+                        subtitle: "\(account.accountType.title) · \(account.balance.formattedCurrency)",
+                        isSelected: viewModel.selectedAccount == account,
+                        tag: accountTag(for: account)
+                    ) {
+                        viewModel.selectedAccount = account
+                    }
+                }
+            } else {
+                Text("Add an account first")
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, 4)
+            }
+        }
+    }
+
+    private func accountTag(for account: Account) -> OptionTag? {
+        if viewModel.isShortOfFunds(account) { return OptionTag(text: "Not enough balance", isWarning: true) }
+        if account.isDefault { return OptionTag(text: "Default") }
+        return nil
+    }
+
     private var detailsSection: some View {
         FormCard("Details") {
-            FormRow(icon: "creditcard.fill", title: "Account") {
-                if viewModel.hasAccounts {
-                    Menu {
-                        Picker("Account", selection: $viewModel.selectedAccount) {
-                            ForEach(viewModel.accounts) { account in
-                                Text("\(account.wrappedName) · \(account.balance.formattedCurrency)")
-                                    .tag(Optional(account))
-                            }
-                        }
-                    } label: {
-                        MenuValueLabel(
-                            text: viewModel.selectedAccount?.wrappedName ?? "Choose",
-                            isPlaceholder: viewModel.selectedAccount == nil
-                        )
-                    }
-                } else {
-                    Text("Add an account first")
-                        .foregroundStyle(.secondary)
-                }
-            }
-            FormDivider()
             FormRow(icon: "calendar", title: "Date") {
-                DatePicker("Date", selection: $viewModel.date, displayedComponents: .date)
-                    .labelsHidden()
+                DatePill(title: "Date", date: $viewModel.date)
             }
             FormDivider()
             FormRow(icon: "text.alignleft", title: "Note") {
                 TextField("Optional", text: $viewModel.note)
                     .multilineTextAlignment(.trailing)
+                    .textInputAutocapitalization(.sentences)
+                    .frame(maxWidth: 180)
             }
         }
     }
@@ -149,8 +156,7 @@ struct AddTransactionView: View {
                 if viewModel.hasEndDate {
                     FormDivider()
                     FormRow(icon: "calendar.badge.clock", title: "Ends on") {
-                        DatePicker("Ends on", selection: $viewModel.endDate, in: viewModel.date..., displayedComponents: .date)
-                            .labelsHidden()
+                        DatePill(title: "Ends on", date: $viewModel.endDate, range: viewModel.date...)
                     }
                 }
             }

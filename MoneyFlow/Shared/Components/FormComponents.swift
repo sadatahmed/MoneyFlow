@@ -18,10 +18,10 @@ struct AmountField: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(Locale.currencySymbolForInput)
-                .font(.system(size: 30, weight: .semibold, design: .rounded))
+                .font(.system(size: 30, weight: .semibold))
                 .foregroundStyle(.secondary)
             TextField("0", text: $text)
-                .font(.system(size: 54, weight: .bold, design: .rounded))
+                .font(.system(size: 54, weight: .bold))
                 .keyboardType(.decimalPad)
                 .focused($isFocused)
                 .fixedSize()
@@ -239,6 +239,158 @@ extension View {
                 .padding(.top, 10)
                 .padding(.bottom, 8)
                 .background(.bar)
+        }
+    }
+}
+
+// MARK: - Shared with the Android design
+
+/// Uppercase caption above a group of options, e.g. "ACCOUNT".
+struct FormSectionTitle: View {
+    let title: String
+
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        Text(title)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .textCase(.uppercase)
+            .padding(.leading, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Small pill under an option's subtitle, e.g. "Default" or "Not enough balance".
+struct OptionTag {
+    let text: String
+    var isWarning = false
+}
+
+/// One choice in a list of options: a large icon, a bold title, a plain-language subtitle and an
+/// optional tag. The selected option gets a strong border and a check, so selection never depends
+/// on colour alone. VoiceOver reads it as one selectable button.
+struct OptionRow: View {
+    let icon: String
+    let title: String
+    var subtitle: String?
+    let isSelected: Bool
+    var badge: String?
+    var tag: OptionTag?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                IconBadge(systemName: icon, size: 52, filled: isSelected, largeGlyph: true, badge: badge)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(AppPalette.ink)
+                        .lineLimit(1)
+                    if let subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
+                    if let tag {
+                        let tint = tag.isWarning ? AppPalette.warning : AppPalette.ink
+                        Text(tag.text)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(tint)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .padding(.top, 3)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 22))
+                        .foregroundStyle(AppPalette.ink)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(minHeight: 76)
+            .background(Color.secondarySystemGroupedBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(isSelected ? AppPalette.ink : .clear, lineWidth: 2)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .animation(.easeOut(duration: 0.15), value: isSelected)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// Grey rounded pill showing a value, e.g. the date in a form row.
+struct ValuePill: View {
+    let text: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(text)
+                .foregroundStyle(AppPalette.ink)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(AppPalette.muted))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A date shown as a "10 Dec, 2026" pill that opens a calendar sheet, like the Android app.
+struct DatePill: View {
+    let title: String
+    @Binding var date: Date
+    var range: PartialRangeFrom<Date>?
+    var upTo: PartialRangeThrough<Date>?
+    @State private var isPicking = false
+    @State private var draft = Date()
+
+    var body: some View {
+        ValuePill(text: date.appFormatted("d MMM, yyyy")) {
+            draft = date
+            isPicking = true
+        }
+        .accessibilityLabel("\(title), \(date.appFormatted("d MMMM yyyy"))")
+        .sheet(isPresented: $isPicking) {
+            NavigationStack {
+                picker
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .padding(.horizontal)
+                    .navigationTitle(title)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { isPicking = false } }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("OK") {
+                                date = draft
+                                isPicking = false
+                            }
+                        }
+                    }
+            }
+            .presentationDetents([.medium])
+        }
+    }
+
+    @ViewBuilder private var picker: some View {
+        if let range {
+            DatePicker(title, selection: $draft, in: range, displayedComponents: .date)
+        } else if let upTo {
+            DatePicker(title, selection: $draft, in: upTo, displayedComponents: .date)
+        } else {
+            DatePicker(title, selection: $draft, displayedComponents: .date)
         }
     }
 }

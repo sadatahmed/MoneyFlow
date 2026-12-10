@@ -26,7 +26,7 @@ struct GoalMoneyView: View {
                             .lineLimit(1)
                         AmountField(text: $viewModel.amount, autoFocus: true)
                         if let hint = viewModel.validationHint {
-                            Label(hint, systemImage: "exclamationmark.circle")
+                            Label(hint, systemImage: "exclamationmark.circle.fill")
                                 .font(.caption)
                                 .foregroundStyle(AppPalette.warning)
                         } else {
@@ -37,7 +37,7 @@ struct GoalMoneyView: View {
                     }
 
                     FormCard(footer: viewModel.switchFooter) {
-                        FormRow(icon: "building.columns", title: viewModel.switchTitle) {
+                        FormRow(icon: "building.columns.fill", title: viewModel.switchTitle) {
                             Toggle(viewModel.switchTitle, isOn: $viewModel.usesAccount)
                                 .labelsHidden()
                                 .tint(AppPalette.ink)
@@ -45,7 +45,7 @@ struct GoalMoneyView: View {
                         }
                         if viewModel.usesAccount && viewModel.hasAccounts {
                             FormDivider()
-                            FormRow(icon: viewModel.account?.accountType.icon ?? "building.columns", title: viewModel.isTakingOut ? "To" : "From") {
+                            FormRow(icon: viewModel.account?.accountType.icon ?? "building.columns.fill", title: viewModel.isTakingOut ? "To" : "From") {
                                 Menu {
                                     Picker("Account", selection: $viewModel.account) {
                                         ForEach(viewModel.accounts) { account in
@@ -62,13 +62,14 @@ struct GoalMoneyView: View {
 
                     FormCard("Details") {
                         FormRow(icon: "calendar", title: "Date") {
-                            DatePicker("Date", selection: $viewModel.date, displayedComponents: .date)
-                                .labelsHidden()
+                            DatePill(title: "Date", date: $viewModel.date)
                         }
                         FormDivider()
                         FormRow(icon: "text.alignleft", title: "Note") {
                             TextField("Optional", text: $viewModel.note)
                                 .multilineTextAlignment(.trailing)
+                                .textInputAutocapitalization(.sentences)
+                                .frame(width: 180)
                         }
                     }
                 }

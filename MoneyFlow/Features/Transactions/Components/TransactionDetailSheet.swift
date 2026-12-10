@@ -32,7 +32,7 @@ struct TransactionDetailSheet: View {
                         }
                         FormDivider()
                         FormRow(icon: "calendar", title: "Date") {
-                            Text(transaction.wrappedDate, format: .dateTime.day().month(.wide).year())
+                            Text(transaction.wrappedDate.appFormatted("d MMMM, yyyy"))
                                 .foregroundStyle(.secondary)
                         }
                         if let repeatSummary = viewModel.repeatSummary {
@@ -41,7 +41,7 @@ struct TransactionDetailSheet: View {
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text(repeatSummary).foregroundStyle(.secondary)
                                     if let next = viewModel.nextRepeat {
-                                        Text("Next: \(next.formatted(.dateTime.day().month(.abbreviated)))")
+                                        Text("Next: \(next.appFormatted("MMM d"))")
                                             .font(.caption)
                                             .foregroundStyle(.tertiary)
                                     }
@@ -53,6 +53,7 @@ struct TransactionDetailSheet: View {
                     if !transaction.wrappedNote.isEmpty {
                         FormCard("Note") {
                             Text(transaction.wrappedNote)
+                                .foregroundStyle(AppPalette.ink)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(14)
                         }
@@ -108,7 +109,7 @@ struct TransactionDetailSheet: View {
                 .font(.headline)
                 .foregroundStyle(.secondary)
             Text(transaction.signedAmountText)
-                .font(.system(size: 40, weight: .bold, design: .rounded))
+                .font(.system(size: 40, weight: .bold))
                 .monospacedDigit()
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)

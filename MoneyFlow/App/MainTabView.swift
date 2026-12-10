@@ -9,6 +9,15 @@ import SwiftUI
 struct MainTabView: View {
     @State private var selectedTab = 0
 
+    init() {
+        // Every tab's icon and title is drawn in ink, selected or not, like the Android tab bar.
+        // Only on the floating iOS 26 bar, which marks the selected tab with its own highlight;
+        // older bars show the selection by colour alone.
+        if #available(iOS 26, *) {
+            UITabBar.appearance().unselectedItemTintColor = .label
+        }
+    }
+
     var body: some View {
         TabView(selection: $selectedTab) {
             DashboardView()
@@ -31,5 +40,6 @@ struct MainTabView: View {
                 .tabItem { Label("Settings", systemImage: "gear") }
                 .tag(4)
         }
+        .tint(AppPalette.ink)
     }
 }

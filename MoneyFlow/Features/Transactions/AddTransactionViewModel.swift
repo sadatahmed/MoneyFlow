@@ -42,6 +42,9 @@ final class AddTransactionViewModel: ObservableObject {
     private let accountsObserver: FetchedResultsObserver<Account>
     private let categoriesObserver: FetchedResultsObserver<Category>
     private var cancellables = Set<AnyCancellable>()
+    /// When editing: the amount and account as saved, so that amount counts as available again.
+    private var originalAmount: Double = 0
+    private var originalAccount: Account?
 
     /// - Parameters:
     ///   - transaction: pass to edit; `nil` to add.
@@ -98,7 +101,16 @@ final class AddTransactionViewModel: ObservableObject {
         (AmountInput.parse(amount) ?? 0) > 0 && selectedAccount != nil && !category.isEmpty
     }
 
-    /// "Balance ৳9,700.00" under the amount, so the user knows what's available.
+    /// Whether `account` can't cover the expense being entered (credit accounts always can).
+    /// Shown as a warning tag on the account option, before the user tries to save.
+    func isShortOfFunds(_ account: Account) -> Bool {
+        guard let value = AmountInput.parse(amount) else { return false }
+        if type != .expense || account.accountType.allowsNegativeBalance { return false }
+        let available = account.balance + (account == originalAccount ? originalAmount : 0)
+        return available < value
+    }
+
+    /// "BKASH balance ৳9,700.00" under the amount, so the user knows what's available.
     var balanceHint: String? {
         guard let account = selectedAccount else { return nil }
         return "\(account.wrappedName) balance \(account.balance.formattedCurrency)"
@@ -107,7 +119,7 @@ final class AddTransactionViewModel: ObservableObject {
     var repeatFooter: String? {
         guard let repeatFrequency,
               let next = repeatFrequency.occurrence(1, after: date) else { return nil }
-        return "Next on \(next.formatted(.dateTime.day().month(.wide).year())). Future entries are added automatically."
+        return "Next on \(next.appFormatted("d MMMM yyyy")). Future entries are added automatically."
     }
 
     /// Saves the form. Returns `true` when the sheet can close; on failure `alert` is set.
@@ -126,7 +138,7 @@ final class AddTransactionViewModel: ObservableObject {
             date: date,
             account: account,
             recurrence: repeatFrequency.map {
-                Recurrence(frequency: $0, startDate: date, endDate: hasEndDate ? endDate : nil)
+                Recurrence(frequency: $0, startDate: date, endDate: hasEndDate ? endOfDay(endDate) : nil)
             }
         )
 
@@ -146,12 +158,21 @@ final class AddTransactionViewModel: ObservableObject {
         }
     }
 
+    /// The last moment of `day`, so a repeat that ends on a date still includes that whole day.
+    private func endOfDay(_ day: Date) -> Date {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: day)
+        return calendar.date(byAdding: DateComponents(day: 1, second: -1), to: start) ?? day
+    }
+
     private func prefill(from transaction: Transaction) {
         amount = AmountInput.text(for: abs(transaction.amount))
         type = transaction.transactionType == .income ? .income : .expense
         category = transaction.category ?? ""
         note = transaction.note ?? ""
         selectedAccount = transaction.account
+        originalAccount = transaction.account
+        originalAmount = abs(transaction.amount)
         date = transaction.wrappedDate
 
         if let recurring = transaction.recurring {

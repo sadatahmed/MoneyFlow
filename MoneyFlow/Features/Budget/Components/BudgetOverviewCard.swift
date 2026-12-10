@@ -21,7 +21,7 @@ struct BudgetOverviewCard: View {
                         .foregroundStyle(.white.opacity(0.6))
                         .textCase(.uppercase)
                     Text(summary.remaining.formattedCurrency)
-                        .font(.system(.title2, design: .rounded, weight: .bold))
+                        .font(.system(.title2, weight: .bold))
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -61,7 +61,7 @@ struct ProgressRing: View {
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 Text("\(Int((fraction * 100).rounded()))%")
-                    .font(.system(.title3, design: .rounded, weight: .bold))
+                    .font(.system(.title3, weight: .bold))
                     .monospacedDigit()
                 Text(caption)
                     .font(.caption2)

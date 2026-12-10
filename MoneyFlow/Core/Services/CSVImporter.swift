@@ -18,9 +18,8 @@ enum CSVImporter {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url) else { throw ImportError.unreadable }
-        let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
-        guard let text else { throw ImportError.unreadable }
-        return try parse(text)
+        // Read as UTF-8 like the Android app; bytes that aren't UTF-8 become "�" rather than failing.
+        return try parse(String(decoding: data, as: UTF8.self))
     }
 
     static func parse(_ text: String) throws -> ParsedCSV {
@@ -156,10 +155,8 @@ enum CSVImporter {
 
     private static let dateTimeFormats = ["yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy/MM/dd HH:mm"]
     private static let isoDates = ["yyyy-MM-dd", "yyyy/MM/dd", "yyyy.MM.dd"]
-    private static let dayFirstDates = ["d/M/yyyy", "d-M-yyyy", "d.M.yyyy"]
-    private static let dayFirstShort = ["d/M/yy", "d-M-yy", "d.M.yy"]
-    private static let monthFirstDates = ["M/d/yyyy", "M-d-yyyy"]
-    private static let monthFirstShort = ["M/d/yy"]
+    private static let dayFirstDates = ["d/M/yyyy", "d-M-yyyy", "d.M.yyyy", "d/M/yy", "d-M-yy"]
+    private static let monthFirstDates = ["M/d/yyyy", "M-d-yyyy", "M/d/yy"]
     private static let wordDates = ["d MMM yyyy", "d MMMM yyyy", "MMM d, yyyy", "MMMM d, yyyy", "d-MMM-yyyy", "d-MMM-yy", "EEE, d MMM yyyy", "EEE d MMM yyyy"]
 
     private static var formatters: [String: DateFormatter] = [:]
@@ -181,20 +178,16 @@ enum CSVImporter {
         guard !raw.isEmpty else { return nil }
         var value = raw.trimmingCharacters(in: .whitespaces)
         if value.hasSuffix("Z") { value.removeLast() }
-        for pattern in dateTimeFormats {
+        for pattern in dateTimeFormats where hasShape(of: pattern, value) {
             if let date = formatter(pattern).date(from: value) { return date }
         }
 
         // A date followed by a time we don't recognise: use the date part.
-        let datePart = value.contains(":") ? String(value.split(separator: " ").first ?? "") : value
-        let lastPiece = datePart.split(whereSeparator: { "/-.".contains($0) }).last ?? ""
-        let shortYear = lastPiece.count == 2 && lastPiece.allSatisfy(\.isNumber)
-        let dayFirstSet = shortYear ? dayFirstShort : dayFirstDates
-        let monthFirstSet = shortYear ? monthFirstShort : monthFirstDates
-        let numeric = dayFirst ? dayFirstSet + monthFirstSet : monthFirstSet + dayFirstSet
+        let datePart = value.contains(":") ? String(value.split(separator: " ", omittingEmptySubsequences: false).first ?? "") : value
+        let numeric = dayFirst ? dayFirstDates + monthFirstDates : monthFirstDates + dayFirstDates
 
         for pattern in isoDates + numeric + wordDates {
-            for candidate in [datePart, value] {
+            for candidate in [datePart, value] where hasShape(of: pattern, candidate) {
                 if let date = formatter(pattern).date(from: candidate) {
                     return Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: date)
                 }
@@ -203,12 +196,54 @@ enum CSVImporter {
         return nil
     }
 
+    /// Android's date parser is strict about widths: "yyyy" needs at least 4 digits, "yy", "MM",
+    /// "dd", "HH", "mm" and "ss" exactly 2, "d" and "M" any number. `DateFormatter` is looser
+    /// (it reads "26" as the year 26 with "yyyy"), so each candidate is checked against the
+    /// pattern's shape first. That way both apps accept exactly the same dates.
+    private static var shapes: [String: NSRegularExpression] = [:]
+
+    private static func hasShape(of pattern: String, _ candidate: String) -> Bool {
+        let regex: NSRegularExpression
+        if let cached = shapes[pattern] {
+            regex = cached
+        } else {
+            var source = "^"
+            var chars = Array(pattern)[...]
+            while let c = chars.first {
+                if c == "'" {
+                    chars = chars.dropFirst()
+                    while let q = chars.first, q != "'" {
+                        source += NSRegularExpression.escapedPattern(for: String(q))
+                        chars = chars.dropFirst()
+                    }
+                    chars = chars.dropFirst()
+                    continue
+                }
+                let run = chars.prefix { $0 == c }.count
+                chars = chars.dropFirst(run)
+                switch (c, run) {
+                case ("y", 4...): source += "\\d{4,}"
+                case ("y", _), ("H", _), ("m", _), ("s", _): source += "\\d{2}"
+                case ("M", 3...), ("E", _): source += "[A-Za-z]+"
+                case ("M", 2), ("d", 2): source += "\\d{2}"
+                case ("M", _), ("d", _): source += "\\d+"
+                default: source += NSRegularExpression.escapedPattern(for: String(repeating: c, count: run))
+                }
+            }
+            source += "$"
+            // The patterns are this file's own constants, so the expression always compiles.
+            regex = try! NSRegularExpression(pattern: source, options: [.caseInsensitive])
+            shapes[pattern] = regex
+        }
+        return regex.firstMatch(in: candidate, range: NSRange(candidate.startIndex..., in: candidate)) != nil
+    }
+
     /// Decides whether "03/04/2026" means 3 April or March 4 by looking at the whole column:
     /// any first part over 12 means day-first; any second part over 12 means month-first.
     /// Day-first wins a tie, as in most of the world.
     private static func prefersDayFirst(_ values: [String]) -> Bool {
         for value in values {
-            let parts = value.trimmingCharacters(in: .whitespaces).split(whereSeparator: { "/-.".contains($0) })
+            let parts = value.trimmingCharacters(in: .whitespaces).split(omittingEmptySubsequences: false, whereSeparator: { "/-.".contains($0) })
             guard parts.count >= 3, parts[0].count != 4, let first = Int(parts[0]), let second = Int(parts[1]) else { continue }
             if first > 12 { return true }
             if second > 12 { return false }

@@ -45,6 +45,7 @@ struct TransactionRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(transaction.rowTitle)
                     .font(.callout.weight(.semibold))
+                    .foregroundStyle(AppPalette.ink)
                     .lineLimit(1)
                 if let note = transaction.rowNote {
                     Text(note)
@@ -72,7 +73,7 @@ struct TransactionRow: View {
 
             VStack(alignment: .trailing, spacing: 3) {
                 Text(transaction.signedAmountText)
-                    .font(.system(.callout, design: .rounded, weight: .bold))
+                    .font(.system(.callout, weight: .bold))
                     .foregroundStyle(amountColor)
                     .monospacedDigit()
                     .lineLimit(1)
@@ -116,8 +117,8 @@ enum RelativeDay {
         if calendar.isDateInToday(date) { return "Today" }
         if calendar.isDateInYesterday(date) { return "Yesterday" }
         if calendar.isDate(date, equalTo: Date(), toGranularity: .year) {
-            return date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+            return date.appFormatted("EEE, MMM d")
         }
-        return date.formatted(.dateTime.day().month(.abbreviated).year())
+        return date.appFormatted("d MMM yyyy")
     }
 }

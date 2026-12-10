@@ -19,8 +19,13 @@ enum GoalIcons {
 
     static let options: [CategoryIconOption] = keys.compactMap { CategoryIconCatalog.option($0) }
 
+    /// The piggy-bank stand-in Android uses as the goal icon (its "savings" category icon).
+    static var defaultSymbol: String {
+        CategoryIconCatalog.option(defaultKey)?.symbol ?? "dollarsign.circle.fill"
+    }
+
     static func symbol(for key: String?) -> String {
-        CategoryIconCatalog.option(key)?.symbol ?? "dollarsign.circle.fill"
+        CategoryIconCatalog.option(key)?.symbol ?? defaultSymbol
     }
 }
 
@@ -40,7 +45,7 @@ struct GoalsOverviewCard: View {
                         .foregroundStyle(.white.opacity(0.6))
                         .textCase(.uppercase)
                     Text(summary.totalSaved.formattedCurrency)
-                        .font(.system(.title2, design: .rounded, weight: .bold))
+                        .font(.system(.title2, weight: .bold))
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -75,16 +80,12 @@ struct GoalCard: View {
         AppCard(padding: 16) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    IconBadge(systemName: GoalIcons.symbol(for: progress.goal.iconKey), size: 56)
-                        .overlay(alignment: .topTrailing) {
-                            if progress.isReached {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 18))
-                                    .foregroundStyle(AppPalette.ink)
-                                    .background(Circle().fill(Color.secondarySystemGroupedBackground))
-                                    .offset(x: 6, y: -6)
-                            }
-                        }
+                    IconBadge(
+                        systemName: GoalIcons.symbol(for: progress.goal.iconKey),
+                        size: 56,
+                        largeGlyph: true,
+                        badge: progress.isReached ? "checkmark" : nil
+                    )
                     VStack(alignment: .leading, spacing: 2) {
                         Text(progress.name)
                             .font(.headline)
@@ -102,7 +103,7 @@ struct GoalCard: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(progress.saved.formattedCurrency)
-                            .font(.system(.title3, design: .rounded, weight: .bold))
+                            .font(.system(.title3, weight: .bold))
                             .monospacedDigit()
                         Text("of \(progress.target.formattedCurrency)")
                             .font(.subheadline)

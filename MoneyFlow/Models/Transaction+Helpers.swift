@@ -80,7 +80,7 @@ extension Transaction {
     var isAccountTransfer: Bool { isTransferEntry && !isGoalEntry }
 
     /// "1:40 pm"
-    var timeText: String { wrappedDate.formatted(date: .omitted, time: .shortened).lowercased() }
+    var timeText: String { wrappedDate.appFormatted("h:mm a").lowercased() }
 
     /// "+৳400.00" for income, "-৳1,300.00" for spending.
     var signedAmountText: String {

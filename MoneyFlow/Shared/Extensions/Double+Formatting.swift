@@ -24,9 +24,20 @@ enum CurrencySettings {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.currencyCode = code
+        formatter.currencySymbol = symbol(for: code, default: formatter.currencySymbol)
         formatter.maximumFractionDigits = 2
         formatters[code] = formatter
         return formatter
+    }
+
+    /// The currency's short sign, e.g. "৳" for BDT and "$" for USD, so amounts never show a
+    /// code like "BDT 19,100.00" or "US$". Currencies without a sign (AED, SAR) keep their code.
+    private static func symbol(for code: String, default fallback: String?) -> String {
+        let sample = Decimal(0).formatted(.currency(code: code).presentation(.narrow).locale(Locale(identifier: "en_US")))
+        let sign = sample.unicodeScalars
+            .filter { !CharacterSet.decimalDigits.union(.whitespaces).union(CharacterSet(charactersIn: ".,-")).contains($0) }
+        let result = String(String.UnicodeScalarView(sign))
+        return result.isEmpty ? (fallback ?? code) : result
     }
 }
 
@@ -77,5 +88,21 @@ enum AmountInput {
     /// Text for pre-filling an amount field, without trailing ".00".
     static func text(for value: Double) -> String {
         value == value.rounded() ? String(Int(value)) : String(format: "%.2f", value)
+    }
+}
+
+extension Date {
+    /// Formatters are expensive to create, so keep one per pattern.
+    private static var patternFormatters: [String: DateFormatter] = [:]
+
+    /// The date in a fixed pattern, e.g. "d MMM, yyyy" → "10 Dec, 2026", matching the Android app
+    /// instead of the region's own order.
+    func appFormatted(_ pattern: String) -> String {
+        if let formatter = Self.patternFormatters[pattern] { return formatter.string(from: self) }
+        let formatter = DateFormatter()
+        formatter.locale = Locale.current
+        formatter.dateFormat = pattern
+        Self.patternFormatters[pattern] = formatter
+        return formatter.string(from: self)
     }
 }

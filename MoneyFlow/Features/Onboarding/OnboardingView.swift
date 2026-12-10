@@ -50,18 +50,20 @@ struct OnboardingPage: View {
     let page: OnboardingViewModel.Page
 
     var body: some View {
-        VStack(spacing: 28) {
-            Spacer()
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
             Image(systemName: page.imageName)
                 .font(.system(size: 56, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 148, height: 148)
                 .background(RoundedRectangle(cornerRadius: 44, style: .continuous).fill(AppPalette.heroGradient))
                 .shadow(color: AppPalette.heroShadow, radius: 24, y: 14)
+                .padding(.bottom, 28)
 
             VStack(spacing: 12) {
                 Text(page.title)
-                    .font(.system(.title, design: .rounded, weight: .bold))
+                    .font(.system(.title, weight: .bold))
+                    .foregroundStyle(AppPalette.ink)
                     .multilineTextAlignment(.center)
                 Text(page.description)
                     .font(.body)
@@ -69,8 +71,9 @@ struct OnboardingPage: View {
                     .multilineTextAlignment(.center)
             }
             .padding(.horizontal, 32)
-            Spacer()
-            Spacer()
+            // One part space above the content, two below.
+            Spacer(minLength: 0)
+            Spacer(minLength: 0)
         }
     }
 }
@@ -81,34 +84,40 @@ struct NamePage: View {
     let onSubmit: () -> Void
 
     var body: some View {
-        VStack(spacing: 24) {
-            Spacer()
-            Image(systemName: "hand.wave.fill")
-                .font(.system(size: 52, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 132, height: 132)
-                .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(AppPalette.heroGradient))
-                .shadow(color: AppPalette.heroShadow, radius: 24, y: 14)
+        // One part space above the content, two below, with 24pt between every piece.
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            VStack(spacing: 24) {
+                Image(systemName: "hand.wave.fill")
+                    .font(.system(size: 52, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 132, height: 132)
+                    .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(AppPalette.heroGradient))
+                    .shadow(color: AppPalette.heroShadow, radius: 24, y: 14)
 
-            VStack(spacing: 10) {
-                Text("What should we call you?")
-                    .font(.system(.title2, design: .rounded, weight: .bold))
-                Text("Optional. You can change it in Settings.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                VStack(spacing: 10) {
+                    Text("What should we call you?")
+                        .font(.system(.title2, weight: .bold))
+                        .foregroundStyle(AppPalette.ink)
+                    Text("Optional. You can change it in Settings.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+
+                TextField("Your name", text: $name)
+                    .font(.title3.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .textContentType(.givenName)
+                    .textInputAutocapitalization(.sentences)
+                    .submitLabel(.go)
+                    .onSubmit(onSubmit)
+                    .padding(.vertical, 14)
+                    .background(Color.secondarySystemGroupedBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .padding(.horizontal, 32)
             }
-
-            TextField("Your name", text: $name)
-                .font(.title3.weight(.semibold))
-                .multilineTextAlignment(.center)
-                .textContentType(.givenName)
-                .submitLabel(.go)
-                .onSubmit(onSubmit)
-                .padding(.vertical, 14)
-                .background(Color.secondarySystemGroupedBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .padding(.horizontal, 32)
-            Spacer()
-            Spacer()
+            .padding(.vertical, 24)
+            Spacer(minLength: 0)
+            Spacer(minLength: 0)
         }
     }
 }
