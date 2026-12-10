@@ -52,11 +52,30 @@ struct TransactionsView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
+                    MonthSwitcher(
+                        title: viewModel.monthTitle,
+                        canGoBack: viewModel.canGoBack,
+                        canGoForward: viewModel.canGoForward,
+                        isSearching: viewModel.isSearching,
+                        onBack: { withAnimation(.snappy) { viewModel.previousMonth() } },
+                        onForward: { withAnimation(.snappy) { viewModel.nextMonth() } }
+                    )
+                    MonthSummaryCard(totals: viewModel.visibleTotals)
+                    InlineSearchField(text: $viewModel.searchText, prompt: "Search notes, categories, accounts")
                     filterChips
-                    totalsStrip
                 }
                 .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
                 .listRowBackground(Color.clear)
+            }
+
+            if viewModel.groupedTransactions.isEmpty {
+                Section {
+                    PlaceholderView(
+                        icon: viewModel.isSearching ? "magnifyingglass" : "line.3.horizontal.decrease.circle",
+                        message: viewModel.emptyMessage
+                    )
+                    .listRowBackground(Color.clear)
+                }
             }
 
             TransactionDaySections(
@@ -67,17 +86,7 @@ struct TransactionsView: View {
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
-        .searchable(text: $viewModel.searchText, prompt: "Category, note or account")
-        .overlay {
-            if viewModel.groupedTransactions.isEmpty {
-                if viewModel.searchText.isEmpty {
-                    ContentUnavailableView("No \(viewModel.selectedFilter.title) Transactions",
-                                           systemImage: "line.3.horizontal.decrease.circle")
-                } else {
-                    ContentUnavailableView.search(text: viewModel.searchText)
-                }
-            }
-        }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private var filterChips: some View {
@@ -89,45 +98,7 @@ struct TransactionsView: View {
                     }
                 }
             }
-            .padding(.horizontal, 20)
         }
-    }
-
-    private var totalsStrip: some View {
-        let totals = viewModel.visibleTotals
-        return HStack(spacing: 10) {
-            TotalTile(title: "Money in", value: totals.income, icon: "arrow.down.left")
-            TotalTile(title: "Money out", value: totals.expense, icon: "arrow.up.right")
-        }
-        .padding(.horizontal, 20)
     }
 }
 
-/// Small total used above transaction lists.
-struct TotalTile: View {
-    let title: String
-    let value: Double
-    let icon: String
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.system(size: 17, weight: .semibold))
-                .frame(width: 40, height: 40)
-                .background(Circle().fill(AppPalette.muted))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(value.formattedCurrency)
-                    .font(.system(.subheadline, design: .rounded, weight: .bold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .background(Color.secondarySystemGroupedBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
-}

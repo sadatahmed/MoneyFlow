@@ -6,79 +6,62 @@
 import SwiftUI
 import Charts
 
-/// Net worth, with a donut chart of how the money splits across accounts.
-struct BalanceCardView: View {
+/// Net worth at a glance: the total on the left and a small donut of how it splits across
+/// accounts on the right. The list below names each slice, so there is no legend here.
+struct NetWorthCard: View {
     let netWorth: Double
     let liabilities: Double
+    let accountCount: Int
     let slices: [AccountData]
+
+    private var countText: String { "Across \(accountCount) account\(accountCount == 1 ? "" : "s")" }
 
     var body: some View {
         AppCard {
-            VStack(spacing: 18) {
-                if slices.isEmpty {
-                    totalLabel
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 24)
-                } else {
-                    DonutChartView(slices: slices) { totalLabel }
-                        .frame(height: 210)
-                    legend
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Net worth")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text(netWorth.formattedCurrency)
+                            .font(.system(size: 26, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                        Text(countText)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    if !slices.isEmpty {
+                        DonutChartView(slices: slices) { EmptyView() }
+                            .frame(width: 96, height: 96)
+                    }
                 }
 
                 if liabilities > 0 {
-                    HStack {
-                        Label("Owed on credit", systemImage: "creditcard")
-                            .foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        Image(systemName: "creditcard")
+                            .font(.system(size: 14))
+                        Text("Owed on credit")
                         Spacer()
                         Text(liabilities.formattedCurrency)
                             .fontWeight(.semibold)
                             .monospacedDigit()
+                            .foregroundStyle(AppPalette.ink)
                     }
                     .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 }
             }
         }
-    }
-
-    private var totalLabel: some View {
-        VStack(spacing: 4) {
-            Text("Net worth")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text(netWorth.formattedCurrency)
-                .font(.system(size: 26, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-        }
-        .padding(.horizontal, 40)
-    }
-
-    private var legend: some View {
-        VStack(spacing: 10) {
-            ForEach(Array(slices.enumerated()), id: \.element.id) { index, slice in
-                HStack(spacing: 10) {
-                    Circle()
-                        .fill(AppPalette.shade(index, of: slices.count))
-                        .frame(width: 10, height: 10)
-                    Text(slice.name)
-                        .font(.subheadline)
-                        .lineLimit(1)
-                    Spacer()
-                    Text(slice.balance.formattedCurrency)
-                        .font(.subheadline.weight(.semibold))
-                        .monospacedDigit()
-                    Text("\(Int(slice.percentage.rounded()))%")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 38, alignment: .trailing)
-                }
-            }
-        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Net worth \(netWorth.formattedCurrency), \(countText.lowercased())")
     }
 }
 
-/// Monochrome donut: one grey per account, darkest for the largest balance.
+/// Monochrome donut: one grey per account (`AppPalette.shade`), darkest for the largest balance.
 struct DonutChartView<Center: View>: View {
     let slices: [AccountData]
     @ViewBuilder let center: () -> Center
@@ -103,5 +86,6 @@ struct DonutChartView<Center: View>: View {
                 }
             }
         }
+        .accessibilityHidden(true)
     }
 }

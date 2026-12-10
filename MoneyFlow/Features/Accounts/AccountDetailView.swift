@@ -27,6 +27,10 @@ struct AccountDetailView: View {
 
             if viewModel.hasTransactions {
                 Section {
+                    InlineSearchField(text: $viewModel.searchText, prompt: "Search this account")
+                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(TransactionFilter.allCases, id: \.self) { filter in
@@ -61,7 +65,7 @@ struct AccountDetailView: View {
         .listSectionSpacing(.compact)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $viewModel.searchText, prompt: "Search this account")
+        .scrollDismissesKeyboard(.interactively)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Edit") { viewModel.showingEditSheet = true }
