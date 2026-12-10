@@ -22,9 +22,13 @@ struct AddTransferView: View {
                     VStack(spacing: 4) {
                         AmountField(text: $viewModel.amount, autoFocus: true)
                         if let hint = viewModel.validationHint {
-                            Label(hint, systemImage: "exclamationmark.circle")
-                                .font(.caption)
-                                .foregroundStyle(AppPalette.warning)
+                            HStack(spacing: 4) {
+                                Image(systemName: "exclamationmark.circle.fill")
+                                    .font(.system(size: 13))
+                                Text(hint)
+                                    .font(.caption)
+                            }
+                            .foregroundStyle(AppPalette.warning)
                         }
                     }
 
@@ -48,13 +52,14 @@ struct AddTransferView: View {
 
                     FormCard("Details") {
                         FormRow(icon: "calendar", title: "Date") {
-                            DatePicker("Date", selection: $viewModel.date, displayedComponents: .date)
-                                .labelsHidden()
+                            DatePill(title: "Date", date: $viewModel.date)
                         }
                         FormDivider()
                         FormRow(icon: "text.alignleft", title: "Note") {
                             TextField("Optional", text: $viewModel.note)
                                 .multilineTextAlignment(.trailing)
+                                .textInputAutocapitalization(.sentences)
+                                .frame(maxWidth: 180)
                         }
                     }
                 }
@@ -86,15 +91,14 @@ struct AddTransferView: View {
             }
         } label: {
             HStack(spacing: 12) {
-                IconBadge(systemName: selection.wrappedValue?.accountType.icon ?? "questionmark")
+                IconBadge(systemName: selection.wrappedValue?.accountType.icon ?? "building.columns.fill")
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
+                    Text(title.uppercased())
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
-                        .textCase(.uppercase)
                     Text(selection.wrappedValue?.wrappedName ?? "Choose account")
                         .font(.headline)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(AppPalette.ink)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
@@ -102,7 +106,7 @@ struct AddTransferView: View {
                         Text(account.balance.formattedCurrency)
                             .font(.subheadline.weight(.semibold))
                             .monospacedDigit()
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(AppPalette.ink)
                     }
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.caption2.weight(.semibold))

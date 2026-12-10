@@ -11,16 +11,15 @@ struct BalanceHeroCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Label {
-                    Text("Total balance")
-                } icon: {
-                    Image(systemName: "banknote.fill")
-                        .font(.system(size: 21))
-                }
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.white.opacity(0.85))
-                Spacer()
+            HStack(spacing: 0) {
+                Image(systemName: "banknote.fill")
+                    .font(.system(size: 21))
+                    .foregroundStyle(.white.opacity(0.85))
+                Spacer().frame(width: 6)
+                Text("Total balance")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text(stats.accountCount == 1 ? "1 account" : "\(stats.accountCount) accounts")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white)
@@ -30,11 +29,10 @@ struct BalanceHeroCard: View {
             }
 
             Text(stats.totalBalance.formattedCurrency)
-                .font(.system(size: 40, weight: .bold, design: .rounded))
+                .font(.system(size: 40, weight: .bold).monospacedDigit())
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .contentTransition(.numericText())
 
             NetChangeChip(net: stats.monthNet)
 
@@ -79,6 +77,7 @@ struct NetChangeChip: View {
             Image(systemName: net >= 0 ? "arrow.up.right" : "arrow.down.right")
                 .font(.system(size: 18, weight: .semibold))
             Text((net > 0 ? "+" : "") + net.formattedCurrency)
+                .monospacedDigit()
             Text("this month")
                 .foregroundStyle(.white.opacity(0.7))
         }
@@ -178,17 +177,17 @@ struct FlowFigure: View {
 
     var body: some View {
         VStack(alignment: alignment, spacing: 4) {
-            Label {
-                Text(title)
-            } icon: {
+            HStack(spacing: 4) {
                 Image(systemName: icon)
                     .font(.system(size: 17, weight: .semibold))
+                Text(title)
+                    .font(.caption.weight(.semibold))
             }
-            .font(.caption.weight(.semibold))
             .foregroundStyle(tint)
             Text(amount.formattedCurrency)
-                .font(.system(.headline, design: .rounded))
+                .font(.headline.monospacedDigit())
                 .foregroundStyle(.white)
+                .lineLimit(1)
         }
     }
 }

@@ -14,6 +14,10 @@ import UIKit
 struct SyncUser: Equatable {
     let uid: String
     let email: String?
+    var displayName: String? = nil
+
+    /// How the account is named in Settings, like the Android app.
+    var label: String { email ?? displayName ?? "Your account" }
 }
 
 /// A sign-in or sync failure, worded for people.
@@ -71,9 +75,9 @@ final class AuthService: ObservableObject {
 
     func start() {
         guard isAvailable, handle == nil else { return }
-        user = Auth.auth().currentUser.map { SyncUser(uid: $0.uid, email: $0.email) }
+        user = Auth.auth().currentUser.map { SyncUser(uid: $0.uid, email: $0.email, displayName: $0.displayName) }
         handle = Auth.auth().addStateDidChangeListener { [weak self] _, firebaseUser in
-            Task { @MainActor in self?.user = firebaseUser.map { SyncUser(uid: $0.uid, email: $0.email) } }
+            Task { @MainActor in self?.user = firebaseUser.map { SyncUser(uid: $0.uid, email: $0.email, displayName: $0.displayName) } }
         }
     }
 

@@ -34,7 +34,7 @@ final class TransactionsViewModel: ObservableObject {
     var isSearching: Bool { !searchText.trimmingCharacters(in: .whitespaces).isEmpty }
 
     /// "December 2026"
-    var monthTitle: String { month.formatted(.dateTime.month(.wide).year()) }
+    var monthTitle: String { month.appFormatted("MMMM yyyy") }
 
     /// Go back as far as the oldest entry; forward up to this month, or later entries if any.
     var canGoBack: Bool { transactions.contains { Self.startOfMonth($0.wrappedDate) < month } }

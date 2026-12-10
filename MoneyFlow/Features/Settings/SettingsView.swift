@@ -45,13 +45,24 @@ struct SettingsView: View {
                 cloudSyncSection
 
                 Section {
-                    Picker(selection: $currencyCode) {
-                        Text("Device default (\(CurrencySettings.deviceCode))").tag("")
-                        ForEach(CurrencyOption.all, id: \.self) { code in
-                            Text(CurrencyOption.title(for: code)).tag(code)
+                    LabeledContent {
+                        Menu {
+                            Picker("Currency", selection: $currencyCode) {
+                                Text("Device default (\(CurrencySettings.deviceCode))").tag("")
+                                ForEach(CurrencyOption.all, id: \.self) { code in
+                                    Text(CurrencyOption.title(for: code)).tag(code)
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(currencyCode.isEmpty ? "Device default (\(CurrencySettings.deviceCode))" : currencyCode)
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.caption2.weight(.semibold))
+                            }
+                            .foregroundStyle(.primary)
                         }
                     } label: {
-                        SettingsLabel("Currency", icon: "coloncurrencysign.circle.fill")
+                        SettingsLabel("Currency", icon: "dollarsign.arrow.circlepath")
                     }
 
                     Picker(selection: $appearance) {
@@ -69,7 +80,7 @@ struct SettingsView: View {
                             Task { budgetAlertsEnabled = await viewModel.budgetAlertsChanged(to: newValue) }
                         }
                     )) {
-                        SettingsLabel("Budget alerts", icon: "bell.badge.fill")
+                        SettingsLabel("Budget alerts", icon: "bell.and.waves.left.and.right.fill")
                     }
                 } header: {
                     Text("Preferences")
@@ -96,6 +107,16 @@ struct SettingsView: View {
 
                 Section {
                     Button {
+                        showingImporter = true
+                    } label: {
+                        LabeledContent {
+                            chevron
+                        } label: {
+                            SettingsLabel("Import from CSV", icon: "square.and.arrow.down.fill")
+                        }
+                    }
+
+                    Button {
                         viewModel.exportTransactions()
                     } label: {
                         LabeledContent {
@@ -107,23 +128,21 @@ struct SettingsView: View {
                     .disabled(viewModel.transactionCount == 0)
 
                     Button {
-                        showingImporter = true
-                    } label: {
-                        SettingsLabel("Import from CSV", icon: "square.and.arrow.down.fill")
-                    }
-
-                    Button(role: .destructive) {
                         if syncIsOn { showingSyncedErase = true } else { viewModel.showingResetConfirmation = true }
                     } label: {
-                        Label("Erase All Data", systemImage: "trash")
-                            .foregroundStyle(AppPalette.warning)
+                        HStack(spacing: 12) {
+                            Image(systemName: "trash.fill")
+                                .font(.system(size: 20))
+                                .frame(width: 30, height: 30)
+                            Text("Erase All Data")
+                        }
+                        .foregroundStyle(AppPalette.warning)
                     }
                 } header: {
                     Text("Data")
                 } footer: {
-                    Text(syncIsOn
-                         ? "Your data is on this phone and in your account. Export opens in Numbers, Excel or Google Sheets. Import reads a CSV from your bank, a spreadsheet or a MoneyFlow export."
-                         : "Everything is stored only on this device. Export opens in Numbers, Excel or Google Sheets. Import reads a CSV from your bank, a spreadsheet or a MoneyFlow export.")
+                    Text((syncIsOn ? "Stored on this device and synced to your account. " : "Everything is stored only on this device. ")
+                         + "Import a CSV from your bank, a spreadsheet or a MoneyFlow export. Export opens in Sheets, Excel or any spreadsheet app.")
                 }
 
                 Section("About") {
@@ -140,12 +159,13 @@ struct SettingsView: View {
             .sheet(isPresented: $showingSyncSignIn) {
                 SyncSignInView()
             }
-            .confirmationDialog("Sign out of sync?", isPresented: $showingSignOutConfirmation, titleVisibility: .visible) {
+            .alert("Sign out of sync?", isPresented: $showingSignOutConfirmation) {
+                Button("Cancel", role: .cancel) { }
                 Button("Sign Out", role: .destructive) { sync.signOut() }
             } message: {
-                Text("Your data stays on this phone but stops syncing with your other phones.")
+                Text("Everything stays on this phone, but changes won't sync. When you sign in again, you can combine this phone's data with the account.")
             }
-            .confirmationDialog("Erase synced data?", isPresented: $showingSyncedErase, titleVisibility: .visible) {
+            .alert("Erase all data?", isPresented: $showingSyncedErase) {
                 Button("Erase Everywhere", role: .destructive) { viewModel.resetApp() }
                 Button("Erase This Phone Only", role: .destructive) {
                     do {
@@ -155,8 +175,9 @@ struct SettingsView: View {
                         viewModel.alert = AlertContent(error: error, fallbackTitle: "Reset Failed")
                     }
                 }
+                Button("Cancel", role: .cancel) { }
             } message: {
-                Text("Erase Everywhere deletes your data from this phone, your account and your other phones. Erase This Phone Only signs out first, so your account keeps everything. This can't be undone.")
+                Text("Erasing everywhere deletes your data from this phone, the account and every phone synced to it. Erasing this phone only keeps the account's copy and signs out of sync. This can't be undone.")
             }
             .sheet(item: $viewModel.exportFile) { file in
                 ShareSheet(items: [file.url])
@@ -183,7 +204,7 @@ struct SettingsView: View {
                     Text(initials)
                 }
             }
-                .font(.system(.title3, design: .rounded, weight: .bold))
+                .font(.system(.title3, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: 54, height: 54)
                 .background(Circle().fill(AppPalette.heroGradient))
@@ -206,94 +227,136 @@ struct SettingsView: View {
     }
 }
 
-/// Settings row label with a monochrome icon badge.
 extension SettingsView {
-    /// Turning cloud sync on, and what it's doing once it's on.
+    /// Trailing chevron for rows that open something.
+    var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.tertiary)
+    }
+
+    /// Cloud sync: an invitation when off, account and status when on.
     @ViewBuilder
     var cloudSyncSection: some View {
         switch sync.status {
         case .unavailable:
             Section {
-                SettingsLabel("Cloud sync", icon: "icloud.slash.fill")
+                SettingsLabel("Not available", icon: "icloud.slash.fill")
             } header: {
-                Text("Cloud sync")
+                Text("Cloud Sync")
             } footer: {
-                Text("Cloud sync isn't set up in this build.")
+                Text("This version of the app was built without cloud sync.")
             }
         case .signedOut:
             Section {
-                Button {
-                    showingSyncSignIn = true
-                } label: {
-                    LabeledContent {
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                    } label: {
-                        SettingsLabel("Turn On Sync", icon: "icloud.fill")
-                    }
+                VStack(spacing: 10) {
+                    IconBadge(systemName: "icloud.fill", size: 56, filled: true, largeGlyph: true)
+                    Text("Keep your money in sync")
+                        .font(.headline)
+                        .foregroundStyle(AppPalette.ink)
+                    Text("See the same accounts and transactions on every phone you sign in to. Your data stays private to you.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    Button("Turn On Sync") { showingSyncSignIn = true }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .padding(.top, 4)
                 }
-            } header: {
-                Text("Cloud sync")
-            } footer: {
-                Text("Back up your data and use it on your other phones, iPhone or Android.")
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
             }
         case let .needsFirstSync(user):
             Section {
                 Button {
                     showingSyncSignIn = true
                 } label: {
-                    SettingsLabel("Finish turning on sync", icon: "icloud.and.arrow.up.fill")
+                    LabeledContent {
+                        chevron
+                    } label: {
+                        SettingsLabel("Finish turning on sync", icon: "arrow.triangle.2.circlepath.icloud.fill")
+                    }
                 }
-                Button("Sign Out", role: .destructive) { sync.signOut() }
             } header: {
-                Text("Cloud sync")
+                Text("Cloud Sync")
             } footer: {
-                Text("Signed in as \(user.email ?? "your account"). Choose how this phone's data and your account's come together.")
+                Text("Signed in as \(user.label). Finish setting up to start syncing.")
             }
         case let .on(user, pending, lastSynced, error, isSyncing):
             Section {
                 LabeledContent {
                     Text("On")
                         .font(.caption.weight(.bold))
-                        .padding(.horizontal, 8)
+                        .foregroundStyle(AppPalette.inverseInk)
+                        .padding(.horizontal, 9)
                         .padding(.vertical, 3)
-                        .background(Capsule().fill(AppPalette.muted))
+                        .background(Capsule().fill(AppPalette.ink))
                 } label: {
-                    SettingsLabel(user.email ?? "Signed in", icon: "checkmark.icloud.fill")
+                    SettingsLabel(user.label, icon: "person.fill")
                 }
                 LabeledContent {
-                    Text(syncDetail(pending: pending, lastSynced: lastSynced, error: error))
-                        .foregroundStyle(error == nil ? .secondary : AppPalette.warning)
-                        .multilineTextAlignment(.trailing)
+                    Text(Self.syncDetail(pending: pending, lastSynced: lastSynced, error: error))
+                        .foregroundStyle(error == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(AppPalette.warning))
+                        .lineLimit(1)
                 } label: {
-                    SettingsLabel(error == nil ? (pending > 0 ? "Waiting to upload" : "Last synced") : "Sync paused", icon: "arrow.triangle.2.circlepath")
+                    SettingsLabel(Self.syncTitle(pending: pending, error: error),
+                                  icon: pending > 0 ? "icloud.and.arrow.up.fill" : "checkmark.icloud.fill")
                 }
                 Button {
                     sync.syncNow()
                 } label: {
                     HStack {
-                        SettingsLabel(isSyncing ? "Syncing…" : "Sync Now", icon: "arrow.clockwise.icloud.fill")
+                        SettingsLabel(isSyncing ? "Syncing…" : "Sync Now", icon: "arrow.triangle.2.circlepath")
                         if isSyncing {
                             Spacer()
                             ProgressView()
                         }
                     }
+                    .opacity(isSyncing ? 0.5 : 1)
                 }
                 .disabled(isSyncing)
-                Button("Sign Out", role: .destructive) { showingSignOutConfirmation = true }
+                Button {
+                    showingSignOutConfirmation = true
+                } label: {
+                    SettingsLabel("Sign Out", icon: "rectangle.portrait.and.arrow.right")
+                }
             } header: {
-                Text("Cloud sync")
+                Text("Cloud Sync")
+            } footer: {
+                Text(Self.syncFooter(pending: pending, error: error))
             }
         }
     }
 
-    private func syncDetail(pending: Int, lastSynced: Date?, error: String?) -> String {
-        if let error { return error }
-        if pending > 0 { return pending == 1 ? "1 change" : "\(pending) changes" }
+    private static func syncTitle(pending: Int, error: String?) -> String {
+        if error != nil { return "Sync paused" }
+        if pending > 0 { return "Waiting to upload" }
+        return "Last synced"
+    }
+
+    private static func syncDetail(pending: Int, lastSynced: Date?, error: String?) -> String {
+        if error != nil { return "Tap Sync Now" }
+        if pending > 0 { return "\(pending) \(pending == 1 ? "change" : "changes")" }
         guard let lastSynced else { return "Not yet" }
-        return lastSynced.formatted(.relative(presentation: .named))
+        return relativeTime(lastSynced)
+    }
+
+    private static func syncFooter(pending: Int, error: String?) -> String {
+        if let error { return error }
+        if pending > 0 { return "Changes are saved on this phone and upload when you're online." }
+        return "Your data is saved to your account and on this phone. Signing out keeps it here."
+    }
+
+    /// "Just now", "5 min ago", "Today, 9:41 am" or "3 Dec, 9:41 AM", like the Android app.
+    private static func relativeTime(_ date: Date) -> String {
+        let minutes = Int(Date().timeIntervalSince(date) / 60)
+        if minutes < 1 { return "Just now" }
+        if minutes < 60 { return "\(minutes) min ago" }
+        if Calendar.current.isDateInToday(date) { return "Today, " + date.appFormatted("h:mm a").lowercased() }
+        return date.appFormatted("d MMM, h:mm a")
     }
 }
 
+/// Settings row label with a monochrome icon badge.
 private struct SettingsLabel: View {
     let title: String
     let icon: String

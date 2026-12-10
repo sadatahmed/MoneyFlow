@@ -4,6 +4,7 @@
 //
 
 import Combine
+import CoreData
 import Foundation
 
 /// One line of a goal's history, ready to show.
@@ -28,6 +29,9 @@ final class GoalDetailViewModel: ObservableObject {
     @Published var alert: AlertContent?
     /// Becomes `true` once the goal is deleted, so the page can close.
     @Published private(set) var isDeleted = false
+    /// Becomes `true` when the goal disappears some other way (deleted on another phone and
+    /// synced here), so the page can close instead of going blank.
+    @Published private(set) var isGone = false
     @Published private(set) var entries: [GoalEntry] = []
     @Published private(set) var accounts: [Account] = []
 
@@ -40,6 +44,7 @@ final class GoalDetailViewModel: ObservableObject {
     private let entriesObserver: FetchedResultsObserver<GoalEntry>
     private let accountsObserver: FetchedResultsObserver<Account>
     private var goalChanges: AnyCancellable?
+    private var contextChanges: AnyCancellable?
 
     init(goal: Goal, repository: GoalRepository = GoalRepository(), accountRepository: AccountRepository = AccountRepository()) {
         self.goal = goal
@@ -49,6 +54,24 @@ final class GoalDetailViewModel: ObservableObject {
         entriesObserver.$objects.assign(to: &$entries)
         accountsObserver.$objects.assign(to: &$accounts)
         goalChanges = goal.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+        if let context = goal.managedObjectContext {
+            contextChanges = NotificationCenter.default
+                .publisher(for: .NSManagedObjectContextObjectsDidChange, object: context)
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] note in self?.checkGoalStillExists(note) }
+        }
+    }
+
+    private func checkGoalStillExists(_ note: Notification) {
+        guard !isGone else { return }
+        let removedKeys = [NSDeletedObjectsKey, NSInvalidatedObjectsKey]
+        let removed = removedKeys.contains { key in
+            (note.userInfo?[key] as? Set<NSManagedObject>)?.contains(goal) == true
+        }
+        let invalidatedAll = note.userInfo?[NSInvalidatedAllObjectsKey] != nil
+        if removed || invalidatedAll || goal.isDeleted || goal.managedObjectContext == nil {
+            isGone = true
+        }
     }
 
     /// `nil` once the goal is gone (deleted here or on another phone).
@@ -79,7 +102,7 @@ final class GoalDetailViewModel: ObservableObject {
             } else {
                 title = isDeposit ? "Added" : "Taken out"
             }
-            let subtitle = [entry.wrappedDate.formatted(.dateTime.day().month(.abbreviated).year()), place, ownNote]
+            let subtitle = [entry.wrappedDate.appFormatted("d MMM yyyy"), place, ownNote]
                 .compactMap { $0 }
                 .joined(separator: " · ")
             return GoalHistoryLine(

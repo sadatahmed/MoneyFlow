@@ -52,10 +52,9 @@ struct AccountDetailView: View {
                 )
             } else {
                 Section {
-                    ContentUnavailableView(
-                        "No Transactions",
-                        systemImage: "tray",
-                        description: Text("Income, spending and transfers for this account appear here.")
+                    PlaceholderView(
+                        icon: "tray",
+                        message: "No Transactions\nIncome, spending and transfers for this account appear here."
                     )
                     .listRowBackground(Color.clear)
                 }

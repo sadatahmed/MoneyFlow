@@ -65,6 +65,7 @@ struct AccountRow: View {
                 HStack(spacing: 6) {
                     Text(account.wrappedName)
                         .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppPalette.ink)
                         .lineLimit(1)
                     if account.isDefault { DefaultBadge() }
                 }

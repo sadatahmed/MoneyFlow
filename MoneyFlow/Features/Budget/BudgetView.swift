@@ -34,7 +34,7 @@ struct BudgetView: View {
                             EmptyStateView(
                                 title: "No Goals Yet",
                                 message: "Saving for a trip, a laptop or a home? Set a goal and MoneyFlow tells you how much to put aside each month.",
-                                systemImage: "dollarsign.circle",
+                                systemImage: GoalIcons.defaultSymbol,
                                 actionTitle: "Create Goal",
                                 action: { goalsViewModel.showingAddGoal = true }
                             )

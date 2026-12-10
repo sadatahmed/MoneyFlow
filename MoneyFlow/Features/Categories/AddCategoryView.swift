@@ -19,69 +19,67 @@ struct AddCategoryView: View {
         self.onCreated = onCreated
     }
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 5)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 5)
+    @FocusState private var nameFocused: Bool
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 22) {
-                    VStack(spacing: 8) {
-                        IconBadge(
-                            systemName: CategoryIconCatalog.option(viewModel.iconKey)?.symbol ?? "tag.fill",
-                            size: 64,
-                            filled: true,
-                            largeGlyph: true
-                        )
-                        Text(viewModel.displayName)
-                            .font(.headline)
-                        if viewModel.isEditing {
+                VStack(spacing: 16) {
+                    IconBadge(
+                        systemName: CategoryIconCatalog.option(viewModel.iconKey)?.symbol ?? "tag.fill",
+                        size: 72,
+                        filled: true,
+                        largeGlyph: true
+                    )
+                    .padding(.top, 8)
+
+                    if viewModel.isEditing {
+                        VStack(spacing: 2) {
+                            Text(viewModel.displayName)
+                                .font(.title3.weight(.semibold))
                             Text(viewModel.isBuiltIn ? "Built-in category" : "Your category")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                    }
-                    .padding(.top, 4)
-
-                    if !viewModel.isEditing {
-                        FormCard(footer: "Custom categories can be used for both income and spending, and can have a budget.") {
-                            FormRow(icon: "textformat", title: "Name") {
-                                TextField("Category name", text: $viewModel.name)
-                                    .multilineTextAlignment(.trailing)
-                                    .textInputAutocapitalization(.words)
-                                    .onChange(of: viewModel.name) { viewModel.nameChanged() }
-                            }
-                        }
-                    }
-
-                    HStack(spacing: 8) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 18, weight: .medium))
-                        TextField("Search icons", text: $viewModel.searchText)
+                    } else {
+                        TextField("Category name", text: $viewModel.name)
+                            .font(.title3.weight(.semibold))
+                            .multilineTextAlignment(.center)
                             .textInputAutocapitalization(.never)
+                            .focused($nameFocused)
+                            .padding(.vertical, 14)
+                            .background(Color.secondarySystemGroupedBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .onChange(of: viewModel.name) { viewModel.nameChanged() }
+                        Text("Custom categories can be used for both income and spending, and can have a budget.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 11)
-                    .background(AppPalette.muted, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                    InlineSearchField(text: $viewModel.searchText, prompt: "Search icons", prominentIcon: true)
 
                     if viewModel.groups.isEmpty {
-                        PlaceholderView(icon: "magnifyingglass", message: "No icons match \"\(viewModel.searchText)\".")
+                        Text("No icons match \"\(viewModel.searchText.trimmingCharacters(in: .whitespaces))\"")
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.vertical, 24)
                     }
 
                     ForEach(viewModel.groups) { group in
                         VStack(alignment: .leading, spacing: 8) {
                             Text(group.title)
-                                .font(.footnote.weight(.semibold))
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                                 .textCase(.uppercase)
                                 .padding(.leading, 4)
-                            LazyVGrid(columns: columns, spacing: 10) {
+                            LazyVGrid(columns: columns, spacing: 8) {
                                 ForEach(group.options) { option in
                                     iconCell(option)
                                 }
                             }
-                            .padding(12)
-                            .background(Color.secondarySystemGroupedBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 .padding(20)
@@ -94,37 +92,41 @@ struct AddCategoryView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-            }
-            .primaryAction(viewModel.saveTitle, isEnabled: viewModel.canSave) {
-                if let name = viewModel.save() {
-                    onCreated(name)
-                    dismiss()
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        if let name = viewModel.save() {
+                            onCreated(name)
+                            dismiss()
+                        }
+                    }
+                    .fontWeight(.semibold)
+                    .disabled(!viewModel.canSave)
                 }
+            }
+            .task {
+                guard !viewModel.isEditing else { return }
+                try? await Task.sleep(for: .milliseconds(300))
+                nameFocused = true
             }
             .alert($viewModel.alert)
         }
     }
 
+    /// One icon in the picker grid. Read aloud by its name, e.g. "Coffee, selected".
     private func iconCell(_ option: CategoryIconOption) -> some View {
         let isSelected = option.key == viewModel.iconKey
         return Button {
             viewModel.pick(option.key)
         } label: {
-            VStack(spacing: 4) {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(isSelected ? AppPalette.ink : AppPalette.muted)
-                    .aspectRatio(1, contentMode: .fit)
-                    .overlay {
-                        Image(systemName: option.symbol)
-                            .font(.system(size: 19))
-                            .foregroundStyle(isSelected ? AppPalette.inverseInk : AppPalette.ink)
-                    }
-                Text(option.title)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(isSelected ? AppPalette.ink : Color.secondarySystemGroupedBackground)
+                .aspectRatio(1, contentMode: .fit)
+                .overlay {
+                    Image(systemName: option.symbol)
+                        .font(.system(size: 28))
+                        .foregroundStyle(isSelected ? AppPalette.inverseInk : AppPalette.ink)
+                }
+                .animation(.easeOut(duration: 0.2), value: isSelected)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(option.title)

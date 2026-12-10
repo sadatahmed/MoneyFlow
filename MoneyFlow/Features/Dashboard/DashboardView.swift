@@ -16,7 +16,7 @@ struct DashboardView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    DashboardHeader { viewModel.showingAddTransaction = true }
+                    DashboardHeader()
 
                     BalanceHeroCard(stats: stats)
 
@@ -44,9 +44,6 @@ struct DashboardView: View {
             }
             .background(Color.systemGroupedBackground.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $viewModel.showingAddTransaction) {
-                AddTransactionView()
-            }
         }
     }
 }

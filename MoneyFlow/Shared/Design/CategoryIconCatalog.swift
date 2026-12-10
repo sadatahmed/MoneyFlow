@@ -31,17 +31,34 @@ struct CategoryIconGroup: Identifiable {
 }
 
 /// Every icon offered when choosing a category's icon, grouped like the Android app.
+///
+/// SF Symbols has no pizza, noodle bowl, croissant, ice cream or piggy bank, so those use the
+/// closest shape: a slice for pizza, a steaming bowl for noodles, an oven for bakery, a cake for
+/// dessert and a bank with a dollar sign for savings.
 enum CategoryIconCatalog {
+    /// Symbols that only exist from iOS 18, with the nearest older one as a fallback.
+    private enum Symbols {
+        static var noodles: String {
+            if #available(iOS 18, *) { return "cup.and.heat.waves.fill" }
+            return "frying.pan.fill"
+        }
+
+        static var savings: String {
+            if #available(iOS 18, *) { return "dollarsign.bank.building.fill" }
+            return "dollarsign.circle.fill"
+        }
+    }
+
     static let groups: [CategoryIconGroup] = [
         CategoryIconGroup(title: "Food and drink", options: [
             .init(key: "restaurant", title: "Restaurant", symbol: "fork.knife", keywords: "food dining eat meal"),
             .init(key: "groceries", title: "Groceries", symbol: "basket.fill", keywords: "market supermarket basket"),
             .init(key: "cafe", title: "Coffee", symbol: "cup.and.saucer.fill", keywords: "cafe tea drink"),
             .init(key: "fastfood", title: "Fast food", symbol: "takeoutbag.and.cup.and.straw.fill", keywords: "burger snack"),
-            .init(key: "pizza", title: "Pizza", symbol: "fork.knife.circle.fill", keywords: "food takeaway"),
-            .init(key: "ramen", title: "Noodles", symbol: "frying.pan.fill", keywords: "ramen soup food"),
-            .init(key: "bakery", title: "Bakery", symbol: "birthday.cake.fill", keywords: "bread pastry"),
-            .init(key: "icecream", title: "Dessert", symbol: "popcorn.fill", keywords: "ice cream sweet"),
+            .init(key: "pizza", title: "Pizza", symbol: "arrowtriangle.down.fill", keywords: "food takeaway"),
+            .init(key: "ramen", title: "Noodles", symbol: Symbols.noodles, keywords: "ramen soup food"),
+            .init(key: "bakery", title: "Bakery", symbol: "oven.fill", keywords: "bread pastry"),
+            .init(key: "icecream", title: "Dessert", symbol: "birthday.cake.fill", keywords: "ice cream sweet"),
             .init(key: "bar", title: "Drinks", symbol: "wineglass.fill", keywords: "bar alcohol party")
         ]),
         CategoryIconGroup(title: "Shopping", options: [
@@ -103,12 +120,12 @@ enum CategoryIconCatalog {
         ]),
         CategoryIconGroup(title: "Money and work", options: [
             .init(key: "chart", title: "Investment", symbol: "chart.line.uptrend.xyaxis", keywords: "stocks invest trading"),
-            .init(key: "savings", title: "Savings", symbol: "dollarsign.circle.fill", keywords: "piggy bank save"),
+            .init(key: "savings", title: "Savings", symbol: Symbols.savings, keywords: "piggy bank save"),
             .init(key: "payments", title: "Cash", symbol: "banknote.fill", keywords: "money loan notes"),
             .init(key: "bank", title: "Bank", symbol: "building.columns.fill", keywords: "account finance"),
             .init(key: "card", title: "Card", symbol: "creditcard.fill", keywords: "credit debit"),
-            .init(key: "work", title: "Salary", symbol: "briefcase.fill", keywords: "job income work"),
-            .init(key: "business", title: "Business", symbol: "building.2.fill", keywords: "office company"),
+            .init(key: "work", title: "Salary", symbol: "case.fill", keywords: "job income work"),
+            .init(key: "business", title: "Business", symbol: "briefcase.fill", keywords: "office company"),
             .init(key: "percent", title: "Interest", symbol: "percent", keywords: "rate profit"),
             .init(key: "gift", title: "Gift", symbol: "gift.fill", keywords: "present"),
             .init(key: "charity", title: "Charity", symbol: "hand.raised.fill", keywords: "donation zakat help"),

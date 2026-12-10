@@ -20,12 +20,13 @@ struct RecentActivityCard: View {
                         TransactionsListView(transactions: allGroupedByDay)
                             .navigationTitle("All Transactions")
                     } label: {
-                        HStack(spacing: 4) {
+                        HStack(spacing: 2) {
                             Text("See all")
+                                .font(.subheadline.weight(.semibold))
                             Image(systemName: "chevron.right")
-                                .font(.caption.weight(.bold))
+                                .font(.system(size: 12, weight: .semibold))
+                                .frame(width: 18, height: 18)
                         }
-                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppPalette.ink)
                     }
                 }

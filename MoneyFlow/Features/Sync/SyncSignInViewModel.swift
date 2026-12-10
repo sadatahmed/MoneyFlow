@@ -6,7 +6,8 @@
 import Combine
 import Foundation
 
-/// Turning cloud sync on: sign in, then decide how this phone's data and the account's combine.
+/// Turning sync on: sign in, then match this phone's data with the account's.
+/// Each step is a `Step`; the view just draws the current one.
 @MainActor
 final class SyncSignInViewModel: ObservableObject {
     enum Step: Equatable {
@@ -15,12 +16,14 @@ final class SyncSignInViewModel: ObservableObject {
         case working(String)
         /// Both this phone and the account have data.
         case choose(localTransactions: Int, cloudTransactions: Int)
-        case done(String)
+        /// Sync is on; the sheet closes itself.
+        case done
     }
 
-    @Published var step: Step = .chooseMethod
+    @Published private(set) var step: Step = .chooseMethod
     @Published var email = ""
     @Published var password = ""
+    /// Email form mode: create a new account rather than sign in.
     @Published var isCreatingAccount = false
     @Published var alert: AlertContent?
 
@@ -30,52 +33,49 @@ final class SyncSignInViewModel: ObservableObject {
     init(auth: AuthService = .shared, engine: SyncEngine = .shared) {
         self.auth = auth
         self.engine = engine
-        // Signed in already (e.g. the app closed mid-way): go straight to setting up.
+        // Signed in already (e.g. the app closed half-way): go straight to matching the data.
         if case .needsFirstSync = engine.status {
-            Task { await self.continueAfterSignIn() }
+            Task { await self.prepareFirstSync() }
         }
     }
 
     var supportsGoogle: Bool { auth.supportsGoogle }
     var canSubmitEmail: Bool { email.contains("@") && password.count >= 6 }
 
+    func showEmailForm() {
+        step = .email
+    }
+
+    func back() {
+        step = .chooseMethod
+    }
+
     func signInWithGoogle() {
-        Task {
-            step = .working("Signing in…")
-            do {
-                try await auth.signInWithGoogle()
-                await continueAfterSignIn()
-            } catch is CancellationError {
-                step = .chooseMethod
-            } catch {
-                step = .chooseMethod
-                alert = AlertContent(error: error, fallbackTitle: "Couldn't Sign In")
-            }
-        }
+        signIn { try await self.auth.signInWithGoogle() }
     }
 
     func submitEmail() {
-        Task {
-            step = .working(isCreatingAccount ? "Creating your account…" : "Signing in…")
-            do {
-                if isCreatingAccount {
-                    try await auth.createAccount(email: email, password: password)
-                } else {
-                    try await auth.signIn(email: email, password: password)
-                }
-                await continueAfterSignIn()
-            } catch {
-                step = .email
-                alert = AlertContent(error: error, fallbackTitle: isCreatingAccount ? "Couldn't Create Account" : "Couldn't Sign In")
+        guard canSubmitEmail else { return }
+        let creating = isCreatingAccount
+        signIn {
+            if creating {
+                try await self.auth.createAccount(email: self.email, password: self.password)
+            } else {
+                try await self.auth.signIn(email: self.email, password: self.password)
             }
         }
     }
 
-    func sendPasswordReset() {
+    func resetPassword() {
+        guard email.contains("@") else {
+            alert = AlertContent(title: "Enter Your Email", message: "Type the email you signed up with, then tap Forgot password again.")
+            return
+        }
         Task {
             do {
                 try await auth.sendPasswordReset(email: email)
-                alert = AlertContent(title: "Check Your Email", message: "We sent a link to \(email) to reset your password.")
+                let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+                alert = AlertContent(title: "Check Your Email", message: "We sent a link to reset your password to \(address).")
             } catch {
                 alert = AlertContent(error: error, fallbackTitle: "Couldn't Send Email")
             }
@@ -83,34 +83,52 @@ final class SyncSignInViewModel: ObservableObject {
     }
 
     func choose(_ choice: FirstSyncChoice) {
-        Task { await finish(choice) }
+        Task { await finish(choice, message: choice == .combine ? "Combining your data…" : "Downloading your data…") }
     }
 
-    private func continueAfterSignIn() async {
+    private func signIn(_ work: @escaping () async throws -> Void) {
+        let previous = step
+        step = .working("Signing in…")
+        Task {
+            do {
+                try await work()
+                await prepareFirstSync()
+            } catch is CancellationError {
+                // The person closed the Google account picker.
+                step = previous
+            } catch {
+                step = previous
+                alert = AlertContent(error: error, fallbackTitle: "Couldn't Sign In")
+            }
+        }
+    }
+
+    private func prepareFirstSync() async {
         step = .working("Checking your account…")
         do {
             switch try await engine.planFirstSync() {
             case .upload:
-                await finish(.upload)
+                await finish(.upload, message: "Uploading this phone's data…")
             case .download:
-                await finish(.useCloud)
+                await finish(.useCloud, message: "Downloading your data…")
             case let .choose(local, cloud):
                 step = .choose(localTransactions: local, cloudTransactions: cloud)
             }
         } catch {
+            // Signed in but couldn't reach the account: sign out so nothing is half set up.
+            engine.signOut()
             step = .chooseMethod
             alert = AlertContent(error: error, fallbackTitle: "Couldn't Turn On Sync")
         }
     }
 
-    private func finish(_ choice: FirstSyncChoice) async {
-        step = .working(choice == .upload ? "Uploading your data…" : "Downloading your data…")
+    private func finish(_ choice: FirstSyncChoice, message: String) async {
+        step = .working(message)
         do {
             try await engine.completeFirstSync(choice)
-            step = .done(choice == .upload
-                ? "Your data is backed up. Sign in with the same account on another phone to use it there."
-                : "This phone now has your account's data and stays in step with your other phones.")
+            step = .done
         } catch {
+            engine.signOut()
             step = .chooseMethod
             alert = AlertContent(error: error, fallbackTitle: "Couldn't Turn On Sync")
         }

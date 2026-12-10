@@ -39,7 +39,7 @@ struct BudgetCard: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(progress.spent.formattedCurrency)
-                            .font(.system(.title3, design: .rounded, weight: .bold))
+                            .font(.system(.title3, weight: .bold))
                             .monospacedDigit()
                         Text("of \(progress.limit.formattedCurrency)")
                             .font(.subheadline)
@@ -81,7 +81,7 @@ struct BudgetCard: View {
                 .foregroundStyle(.secondary)
                 .textCase(.uppercase)
             Text(value.formattedCurrency)
-                .font(.system(.footnote, design: .rounded, weight: .semibold))
+                .font(.system(.footnote, weight: .semibold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

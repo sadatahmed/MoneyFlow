@@ -19,7 +19,7 @@ struct RecurringTransactionsView: View {
                             .monospacedDigit()
                     }
                 } footer: {
-                    Text("Repeats are recorded automatically when they fall due. Swipe to stop one; entries already recorded are kept.")
+                    Text("Repeats are recorded automatically when they fall due. Swipe left to stop one; entries already recorded are kept.")
                 }
             }
 
@@ -30,7 +30,7 @@ struct RecurringTransactionsView: View {
                             Button(role: .destructive) {
                                 viewModel.stop(schedule)
                             } label: {
-                                Label("Stop", systemImage: "stop.circle")
+                                Text("Stop")
                             }
                         }
                 }
@@ -39,11 +39,13 @@ struct RecurringTransactionsView: View {
         .navigationTitle("Repeating")
         .overlay {
             if viewModel.schedules.isEmpty {
-                ContentUnavailableView(
-                    "Nothing Repeats Yet",
-                    systemImage: "repeat",
-                    description: Text("Turn on Repeat when adding a salary, rent or subscription, and it is recorded for you each time.")
+                EmptyStateView(
+                    title: "Nothing Repeats Yet",
+                    message: "Turn on Repeat when adding a salary, rent or subscription, and it is recorded for you each time.",
+                    systemImage: "repeat"
                 )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.systemGroupedBackground.ignoresSafeArea())
             }
         }
         .alert($viewModel.alert)
@@ -72,7 +74,7 @@ private struct RecurringRow: View {
             }
             Spacer()
             Text(transaction?.signedAmountText ?? "")
-                .font(.system(.subheadline, design: .rounded, weight: .bold))
+                .font(.system(.subheadline, weight: .bold))
                 .monospacedDigit()
         }
         .padding(.vertical, 2)

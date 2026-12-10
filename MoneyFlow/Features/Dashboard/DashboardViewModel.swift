@@ -12,7 +12,6 @@ final class DashboardViewModel: ObservableObject {
     @Published private(set) var transactions: [Transaction] = []
     @Published private(set) var accounts: [Account] = []
     @Published var flowPeriod: FlowPeriod = .week
-    @Published var showingAddTransaction = false
 
     private let transactionsObserver: FetchedResultsObserver<Transaction>
     private let accountsObserver: FetchedResultsObserver<Account>

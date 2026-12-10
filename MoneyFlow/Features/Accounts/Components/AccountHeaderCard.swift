@@ -36,7 +36,7 @@ struct AccountHeaderCard: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .textCase(.uppercase)
                 Text((account.accountType == .credit ? abs(account.balance) : account.balance).formattedCurrency)
-                    .font(.system(size: 36, weight: .bold, design: .rounded))
+                    .font(.system(size: 36, weight: .bold))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -57,11 +57,15 @@ struct AccountHeaderCard: View {
 
     private func flowStat(_ title: String, value: Double, icon: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Label(title, systemImage: icon)
-                .font(.caption)
-                .foregroundStyle(.white.opacity(0.65))
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .semibold))
+                Text(title)
+                    .font(.caption)
+            }
+            .foregroundStyle(.white.opacity(0.65))
             Text(value.formattedCurrency)
-                .font(.system(.subheadline, design: .rounded, weight: .bold))
+                .font(.system(.subheadline, weight: .bold))
                 .monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)

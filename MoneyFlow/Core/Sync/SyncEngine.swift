@@ -431,7 +431,7 @@ final class SyncEngine: ObservableObject {
         }
     }
 
-    // MARK: - Settings (name, currency, appearance)
+    // MARK: - Settings (name, currency, appearance, budget alerts)
 
     /// When joining an account that already has settings, they replace this phone's.
     private func adoptCloudSettings(_ uid: String) async throws {
@@ -526,32 +526,39 @@ struct SharedSettings: Equatable {
     let userName: String
     let currencyCode: String
     let appearance: String
+    let budgetAlertsEnabled: Bool
 
     static var current: SharedSettings {
         let defaults = UserDefaults.standard
         return SharedSettings(
             userName: defaults.string(forKey: AppStorageKeys.userName) ?? "",
             currencyCode: defaults.string(forKey: AppStorageKeys.currencyCode) ?? "",
-            appearance: AppearanceMode(rawValue: defaults.string(forKey: AppStorageKeys.appearance) ?? "")?.rawValue ?? AppearanceMode.system.rawValue
+            appearance: AppearanceMode(rawValue: defaults.string(forKey: AppStorageKeys.appearance) ?? "")?.rawValue ?? AppearanceMode.system.rawValue,
+            budgetAlertsEnabled: defaults.bool(forKey: AppStorageKeys.budgetAlertsEnabled)
         )
     }
 
-    init(userName: String, currencyCode: String, appearance: String) {
+    init(userName: String, currencyCode: String, appearance: String, budgetAlertsEnabled: Bool) {
         self.userName = userName
         self.currencyCode = currencyCode
         self.appearance = appearance
+        self.budgetAlertsEnabled = budgetAlertsEnabled
     }
 
     init(document: DocumentSnapshot) {
         userName = document.get("userName") as? String ?? ""
         currencyCode = document.get("currencyCode") as? String ?? ""
         appearance = AppearanceMode(rawValue: document.get("appearance") as? String ?? "")?.rawValue ?? AppearanceMode.system.rawValue
+        // Settings saved by an older app version have no alerts field: keep this phone's choice.
+        budgetAlertsEnabled = document.get("budgetAlertsEnabled") as? Bool
+            ?? UserDefaults.standard.bool(forKey: AppStorageKeys.budgetAlertsEnabled)
     }
 
-    var encoded: String { [userName, currencyCode, appearance].joined(separator: "\u{1F}") }
+    var encoded: String { [userName, currencyCode, appearance, String(budgetAlertsEnabled)].joined(separator: "\u{1F}") }
 
     var document: [String: Any] {
-        ["userName": userName, "currencyCode": currencyCode, "appearance": appearance, SyncDocuments.updatedAt: FieldValue.serverTimestamp()]
+        ["userName": userName, "currencyCode": currencyCode, "appearance": appearance,
+         "budgetAlertsEnabled": budgetAlertsEnabled, SyncDocuments.updatedAt: FieldValue.serverTimestamp()]
     }
 
     func save() {
@@ -559,5 +566,6 @@ struct SharedSettings: Equatable {
         defaults.set(userName, forKey: AppStorageKeys.userName)
         defaults.set(currencyCode, forKey: AppStorageKeys.currencyCode)
         defaults.set(appearance, forKey: AppStorageKeys.appearance)
+        defaults.set(budgetAlertsEnabled, forKey: AppStorageKeys.budgetAlertsEnabled)
     }
 }

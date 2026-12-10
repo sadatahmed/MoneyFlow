@@ -43,7 +43,7 @@ struct WeekdayRhythmCard: View {
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.secondary)
                                 Text(peak.full + "s")
-                                    .font(.system(.title3, design: .rounded, weight: .bold))
+                                    .font(.system(.title3, weight: .bold))
                                     .foregroundStyle(AppPalette.ink)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.7)
@@ -58,7 +58,7 @@ struct WeekdayRhythmCard: View {
                                         .font(.caption.weight(.semibold))
                                         .foregroundStyle(.secondary)
                                     Text("\(noSpendWeekdays) of 7 weekdays")
-                                        .font(.system(.subheadline, design: .rounded, weight: .bold))
+                                        .font(.system(.subheadline, weight: .bold))
                                         .foregroundStyle(AppPalette.ink)
                                 }
                             } else if let quietest {
@@ -67,7 +67,7 @@ struct WeekdayRhythmCard: View {
                                         .font(.caption.weight(.semibold))
                                         .foregroundStyle(.secondary)
                                     Text(quietest.full + "s")
-                                        .font(.system(.subheadline, design: .rounded, weight: .bold))
+                                        .font(.system(.subheadline, weight: .bold))
                                         .foregroundStyle(AppPalette.ink)
                                 }
                             }
@@ -78,9 +78,16 @@ struct WeekdayRhythmCard: View {
                 }
             }
         }
-        .onAppear {
-            withAnimation(.spring(duration: 0.9, bounce: 0.25)) { progress = 1 }
+        // The polygon springs out from the centre when the chart first appears.
+        .onAppear { if peak != nil { growPolygon() } }
+        .onChange(of: peak != nil) { _, hasChart in
+            if hasChart { growPolygon() }
         }
+    }
+
+    private func growPolygon() {
+        guard progress < 1 else { return }
+        withAnimation(.spring(duration: 0.9, bounce: 0.25)) { progress = 1 }
     }
 }
 
