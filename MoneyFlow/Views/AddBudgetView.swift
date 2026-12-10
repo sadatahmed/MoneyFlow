@@ -21,13 +21,18 @@ struct AddBudgetView: View {
         "Other": "square.grid.2x2.fill"
     ]
     
-    private var bgColor: Color {
-        colorScheme == .dark ? Color(.secondarySystemBackground) : Color(.systemBackground)
+    // Color computing properties
+    private var backgroundColor: Color {
+        colorScheme == .dark ? Color(.black) : .white
+    }
+    
+    private var secondaryBackgroundColor: Color {
+        colorScheme == .dark ? Color(.systemGray6) : Color(.systemGray6).opacity(0.5)
     }
     
     var body: some View {
         ZStack {
-            Color(.systemGroupedBackground)
+            backgroundColor
                 .ignoresSafeArea()
             
             VStack(spacing: 24) {
@@ -40,8 +45,7 @@ struct AddBudgetView: View {
                     Button("Cancel") {
                         dismiss()
                     }
-                    .foregroundColor(.primary)
-                    .fontWeight(.bold)
+                    .foregroundColor(.blue)
                 }
                 .padding()
                 
@@ -80,7 +84,7 @@ struct AddBudgetView: View {
                                     .multilineTextAlignment(.leading)
                             }
                             .padding()
-                            .background(bgColor)
+                            .background(secondaryBackgroundColor)
                             .cornerRadius(12)
                         }
                         .padding(.horizontal)
@@ -147,7 +151,7 @@ struct AddBudgetView: View {
             .background(
                 category == categoryItem ?
                 Color.blue.opacity(0.2) :
-                    bgColor
+                    secondaryBackgroundColor
             )
             .foregroundColor(category == categoryItem ? .blue : .primary)
             .cornerRadius(12)
@@ -170,7 +174,7 @@ struct AddBudgetView: View {
                 .background(
                     period == periodItem ?
                     Color.blue.opacity(0.2) :
-                        bgColor
+                        secondaryBackgroundColor
                 )
                 .foregroundColor(period == periodItem ? .blue : .primary)
                 .cornerRadius(12)
