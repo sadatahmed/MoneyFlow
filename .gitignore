@@ -1,2 +1,9 @@
 # Firebase config: contains API keys, keep out of the repository
 GoogleService-Info.plist
+
+# Xcode per-user files
+xcuserdata/
+*.xcuserstate
+
+# macOS
+.DS_Store
