@@ -32,6 +32,15 @@ both apps share the same design, the same features and the same cloud data forma
   </tr>
 </table>
 
+### Dark mode
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/dark-dashboard.png" width="230" alt="Dashboard in dark mode"><br><sub>Dashboard</sub></td>
+    <td align="center"><img src="docs/screenshots/dark-transactions.png" width="230" alt="Transactions in dark mode"><br><sub>Transactions</sub></td>
+  </tr>
+</table>
+
 <sub>Screenshots use made-up demo data.</sub>
 
 ## Features
