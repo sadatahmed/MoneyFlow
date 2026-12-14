@@ -45,6 +45,10 @@ final class AddTransactionViewModel: ObservableObject {
     /// When editing: the amount and account as saved, so that amount counts as available again.
     private var originalAmount: Double = 0
     private var originalAccount: Account?
+    /// Notes from recent income and spending, for the suggestion chips.
+    private let suggester: NoteSuggester
+    /// The usual-note chips stay hidden when editing a transaction that already has a note.
+    private let showsUsualNotes: Bool
 
     /// - Parameters:
     ///   - transaction: pass to edit; `nil` to add.
@@ -60,6 +64,8 @@ final class AddTransactionViewModel: ObservableObject {
     ) {
         editingTransaction = transaction
         self.transactionRepository = transactionRepository
+        suggester = NoteSuggester(transactions: (try? transactionRepository.allTransactions()) ?? [])
+        showsUsualNotes = !(transaction?.wrappedNote.trimmingCharacters(in: .whitespaces).isEmpty == false)
         self.type = type
         selectedAccount = account
         accountsObserver = accountRepository.observeAccounts()
@@ -108,6 +114,46 @@ final class AddTransactionViewModel: ObservableObject {
         if type != .expense || account.accountType.allowsNegativeBalance { return false }
         let available = account.balance + (account == originalAccount ? originalAmount : 0)
         return available < value
+    }
+
+    // MARK: Note suggestions
+
+    /// The chips as they were when Note got focus. While typing they stay put, so they never
+    /// appear or vanish above the field and push it around.
+    private var usualNotesAtFocus: [String]?
+
+    /// Called when the Note field gains or loses focus.
+    func noteFocusChanged(_ isFocused: Bool) {
+        usualNotesAtFocus = isFocused ? liveUsualNotes : nil
+    }
+
+    /// The notes used most with the chosen category, shown as chips above Details.
+    /// Hidden once the person types their own note, so the chips never fight their text.
+    var usualNotes: [String] {
+        usualNotesAtFocus ?? liveUsualNotes
+    }
+
+    private var liveUsualNotes: [String] {
+        guard showsUsualNotes, !category.isEmpty else { return [] }
+        let notes = suggester.usualNotes(for: category, type: type)
+        let typed = note.trimmingCharacters(in: .whitespaces)
+        guard typed.isEmpty || notes.contains(where: { NoteSuggester.same($0, typed) }) else { return [] }
+        return notes
+    }
+
+    /// Whether `suggestion` is the note currently in the Note field.
+    func isChosenNote(_ suggestion: String) -> Bool {
+        NoteSuggester.same(suggestion, note.trimmingCharacters(in: .whitespaces))
+    }
+
+    /// Tapping a chip fills the note; tapping the chosen chip again clears it.
+    func chooseUsualNote(_ suggestion: String) {
+        note = isChosenNote(suggestion) ? "" : suggestion
+    }
+
+    /// Past notes matching what's typed in Note, for the bar above the keyboard.
+    var typedNoteMatches: [String] {
+        suggester.matches(for: note, category: category, type: type)
     }
 
     /// "BKASH balance ৳9,700.00" under the amount, so the user knows what's available.
@@ -182,5 +228,111 @@ final class AddTransactionViewModel: ObservableObject {
                 endDate = end
             }
         }
+    }
+}
+
+/// Ranks notes from recent income and spending so the form can offer them again.
+///
+/// Notes count as the same when they differ only in capitals or surrounding spaces; the most
+/// recent spelling is shown. Transfers and goal moves are left out, since their notes aren't habits.
+struct NoteSuggester {
+    private struct Entry {
+        let text: String
+        let key: String
+        let category: String
+        let type: TransactionType
+        var count: Int
+        var lastUsed: Date
+    }
+
+    /// One entry per note, category and type.
+    private let entries: [Entry]
+
+    init(transactions: [Transaction], now: Date = Date(), days: Int = 90) {
+        let since = Calendar.current.date(byAdding: .day, value: -days, to: now) ?? now
+        var byKey: [String: Entry] = [:]
+        var order: [String] = []
+        // Newest first, so the first spelling seen is the most recent one.
+        for transaction in transactions.sorted(by: { $0.wrappedDate > $1.wrappedDate }) {
+            guard transaction.wrappedDate >= since,
+                  !transaction.isTransferEntry, !transaction.isGoalEntry else { continue }
+            let type = transaction.transactionType
+            guard type == .income || type == .expense else { continue }
+            let text = transaction.wrappedNote.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { continue }
+            let key = text.lowercased()
+            let category = transaction.wrappedCategory
+            let id = "\(type.rawValue)|\(category.lowercased())|\(key)"
+            if var entry = byKey[id] {
+                entry.count += 1
+                byKey[id] = entry
+            } else {
+                byKey[id] = Entry(text: text, key: key, category: category, type: type,
+                                  count: 1, lastUsed: transaction.wrappedDate)
+                order.append(id)
+            }
+        }
+        entries = order.compactMap { byKey[$0] }
+    }
+
+    /// Whether two notes are the same apart from capitals.
+    static func same(_ a: String, _ b: String) -> Bool {
+        a.caseInsensitiveCompare(b) == .orderedSame
+    }
+
+    /// The notes used most with `category`, most-used first and then most recent.
+    func usualNotes(for category: String, type: TransactionType, limit: Int = 5) -> [String] {
+        entries
+            .filter { $0.type == type && Self.same($0.category, category) }
+            .sorted { ($0.count, $0.lastUsed) > ($1.count, $1.lastUsed) }
+            .prefix(limit)
+            .map(\.text)
+    }
+
+    /// Notes matching `query` once at least two letters are typed. Notes that start with it come
+    /// first, then notes with a word starting with it; the chosen category's notes rank higher.
+    func matches(for query: String, category: String, type: TransactionType, limit: Int = 3) -> [String] {
+        let typed = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard typed.count >= 2 else { return [] }
+
+        struct Candidate {
+            var text: String
+            var rank: Int
+            var inCategory: Bool
+            var count: Int
+            var lastUsed: Date
+        }
+        var candidates: [String: Candidate] = [:]
+        for entry in entries where entry.type == type && entry.key != typed {
+            let rank: Int
+            if entry.key.hasPrefix(typed) {
+                rank = 0
+            } else if entry.key.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains(where: { $0.hasPrefix(typed) }) {
+                rank = 1
+            } else {
+                continue
+            }
+            let inCategory = Self.same(entry.category, category)
+            if var candidate = candidates[entry.key] {
+                candidate.count += entry.count
+                candidate.inCategory = candidate.inCategory || inCategory
+                if entry.lastUsed > candidate.lastUsed {
+                    candidate.lastUsed = entry.lastUsed
+                    candidate.text = entry.text
+                }
+                candidates[entry.key] = candidate
+            } else {
+                candidates[entry.key] = Candidate(text: entry.text, rank: rank, inCategory: inCategory,
+                                                  count: entry.count, lastUsed: entry.lastUsed)
+            }
+        }
+        return candidates.values
+            .sorted {
+                if $0.rank != $1.rank { return $0.rank < $1.rank }
+                if $0.inCategory != $1.inCategory { return $0.inCategory }
+                return ($0.count, $0.lastUsed) > ($1.count, $1.lastUsed)
+            }
+            .prefix(limit)
+            .map(\.text)
     }
 }

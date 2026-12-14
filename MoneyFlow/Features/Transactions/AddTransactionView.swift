@@ -9,6 +9,7 @@ import SwiftUI
 struct AddTransactionView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: AddTransactionViewModel
+    @FocusState private var isNoteFocused: Bool
 
     /// - Parameters:
     ///   - transaction: pass to edit; leave `nil` to add a new one.
@@ -43,11 +44,18 @@ struct AddTransactionView: View {
 
                     accountSection
 
+                    let usualNotes = viewModel.usualNotes
+                    if !usualNotes.isEmpty {
+                        usualNotesSection(usualNotes)
+                            .transition(.opacity)
+                    }
+
                     detailsSection
 
                     repeatSection
                 }
                 .padding(20)
+                .animation(.snappy(duration: 0.2), value: viewModel.usualNotes)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color.systemGroupedBackground.ignoresSafeArea())
@@ -57,11 +65,17 @@ struct AddTransactionView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
+                if isNoteFocused && !viewModel.typedNoteMatches.isEmpty {
+                    ToolbarItem(placement: .keyboard) {
+                        noteMatchesBar
+                    }
+                }
             }
             .primaryAction(viewModel.saveButtonTitle, isEnabled: viewModel.isFormValid) {
                 if viewModel.save() { dismiss() }
             }
             .alert($viewModel.alert)
+            .onChange(of: isNoteFocused) { _, focused in viewModel.noteFocusChanged(focused) }
             .sheet(isPresented: $viewModel.showAddCategory) {
                 AddCategoryView { viewModel.category = $0 }
             }
@@ -79,14 +93,78 @@ struct AddTransactionView: View {
                         icon: CategoryStyle.icon(for: name),
                         isSelected: viewModel.category == name
                     ) {
+                        // Close the amount keyboard so the suggestions and the rest of the form show.
+                        dismissKeyboard()
                         viewModel.category = name
                     }
                 }
                 ChoiceTile(title: "New", icon: "plus", isSelected: false) {
+                    dismissKeyboard()
                     viewModel.showAddCategory = true
                 }
             }
         }
+    }
+
+    /// Chips with the notes used most for the chosen category. Tapping one fills Note.
+    private func usualNotesSection(_ notes: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Your usual \(viewModel.category) notes", systemImage: "clock.arrow.circlepath")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+                .padding(.leading, 4)
+            ChipFlowLayout(spacing: 8) {
+                ForEach(notes, id: \.self) { suggestion in
+                    let isChosen = viewModel.isChosenNote(suggestion)
+                    ChoiceChip(title: suggestion, icon: isChosen ? "checkmark" : nil, isSelected: isChosen) {
+                        viewModel.chooseUsualNote(suggestion)
+                    }
+                    .accessibilityHint(isChosen ? "Clears the note" : "Uses this as the note")
+                }
+            }
+        }
+    }
+
+    /// Past notes matching what's typed, in a bar on top of the keyboard.
+    private var noteMatchesBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(viewModel.typedNoteMatches, id: \.self) { suggestion in
+                    Button {
+                        viewModel.note = suggestion
+                    } label: {
+                        highlighted(suggestion, typed: viewModel.note)
+                            .lineLimit(1)
+                            .frame(maxWidth: 220)
+                            .foregroundStyle(AppPalette.ink)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(Color.secondarySystemGroupedBackground))
+                            .overlay(Capsule().strokeBorder(AppPalette.hairline))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Use note \(suggestion)")
+                }
+            }
+            .padding(.horizontal, 4)
+        }
+    }
+
+    /// The suggestion with the typed letters in bold, where they match the start of the note or a word.
+    private func highlighted(_ suggestion: String, typed: String) -> Text {
+        let query = typed.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty,
+              let range = suggestion.range(of: query, options: [.caseInsensitive, .anchored])
+                ?? suggestion.range(of: " " + query, options: .caseInsensitive).map({ suggestion.index(after: $0.lowerBound)..<$0.upperBound })
+        else { return Text(suggestion) }
+        return Text(suggestion[..<range.lowerBound])
+            + Text(suggestion[range]).bold()
+            + Text(suggestion[range.upperBound...])
+    }
+
+    private func dismissKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     private var accountSection: some View {
@@ -128,6 +206,8 @@ struct AddTransactionView: View {
                 TextField("Optional", text: $viewModel.note)
                     .multilineTextAlignment(.trailing)
                     .textInputAutocapitalization(.sentences)
+                    .focused($isNoteFocused)
+                    .submitLabel(.done)
                     .frame(maxWidth: 180)
             }
         }
@@ -162,5 +242,56 @@ struct AddTransactionView: View {
             }
         }
         .animation(.snappy, value: viewModel.repeatFrequency)
+    }
+}
+
+/// Lays chips out in rows, wrapping to the next row when one is full.
+private struct ChipFlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let rows = arrange(subviews, width: width)
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
+        let used = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? used, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(subviews, width: bounds.width) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: min(size.width, bounds.width), height: size.height))
+                x += min(size.width, bounds.width) + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = []
+        var current = Row()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil))
+            let itemWidth = min(size.width, width)
+            let needed = current.indices.isEmpty ? itemWidth : current.width + spacing + itemWidth
+            if needed > width, !current.indices.isEmpty {
+                rows.append(current)
+                current = Row()
+            }
+            current.width = current.indices.isEmpty ? itemWidth : current.width + spacing + itemWidth
+            current.height = max(current.height, size.height)
+            current.indices.append(index)
+        }
+        if !current.indices.isEmpty { rows.append(current) }
+        return rows
     }
 }
