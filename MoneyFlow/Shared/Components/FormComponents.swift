@@ -144,6 +144,7 @@ struct ChoiceChip: View {
                 }
                 Text(title)
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
             }
             .foregroundStyle(isSelected ? AppPalette.inverseInk : AppPalette.ink)
             .padding(.horizontal, 14)
